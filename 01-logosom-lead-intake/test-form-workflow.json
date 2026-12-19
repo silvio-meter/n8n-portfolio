@@ -1,0 +1,107 @@
+{
+  "name": "LOGOSOM: testna forma za upite",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "logosom-lead-test",
+        "formTitle": "LOGOSOM: testni upit",
+        "formDescription": "Rucni test workflowa za obradu upita. Salje se na isti webhook kao prava web forma. Koristi testne podatke.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Ime",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Telefon"
+            },
+            {
+              "fieldLabel": "Poruka",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Izvor",
+              "placeholder": "npr. /kontakt"
+            }
+          ]
+        },
+        "options": {
+          "formSubmittedText": "Hvala, testni upit je poslan na webhook. Pogledaj izvrsenje glavnog workflowa u n8n-u."
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "25c3923a-93dd-0982-0cd8-cf548461f81e",
+      "name": "Forma: testni upit",
+      "webhookId": "2930a5ac-4710-22b8-1a15-e61e9f42b306"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/logosom-lead-intake",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $json.Ime, email: $json.Email, phone: $json.Telefon || '', message: $json.Poruka, source: $json.Izvor || 'form-test', channel: 'test-forma' } }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "dab52686-77c0-e72a-db59-a45beaa2c8e7",
+      "name": "Posalji na webhook"
+    },
+    {
+      "parameters": {
+        "content": "## Testna forma\nN8n ne dopusta Form Trigger i Respond to Webhook u istom workflowu, pa je forma zaseban mali workflow koji salje isti JSON na produkcijski webhook glavnog workflowa. Glavni workflow mora biti aktivan (published).",
+        "height": 150,
+        "width": 520,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        -200
+      ],
+      "id": "0b37fd4a-c55d-6b96-691a-593c4cad53f7",
+      "name": "Biljeska: test forma"
+    }
+  ],
+  "connections": {
+    "Forma: testni upit": {
+      "main": [
+        [
+          {
+            "node": "Posalji na webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb"
+  },
+  "pinData": {}
+}

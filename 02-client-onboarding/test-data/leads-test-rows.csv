@@ -1,0 +1,3 @@
+lead_id,email,ime,telefon,poruka,povijest_poruka,izvor,kanal,jezik,vrsta_usluge,hitnost,budzet_naznaka,sazetak,ai_status,status,broj_upita,prvi_upit,zadnji_upit,napomena
+L-TEST-0001,test.klijent1@example.hr,Test Klijent Jedan,,Trebamo novu web stranicu za mali obrt.,,/kontakt,webhook,hr,web stranica,niska,do 800 EUR,Mali obrt traži novu web stranicu.,ok,KLIJENT,1,2026-12-08T09:00:00+01:00,2026-12-08T09:00:00+01:00,TESTNI RED
+L-TEST-0002,test.client2@example.com,Test Client Two,,We need our invoices processed automatically.,,/contact,webhook,en,automatizacija,srednja,nije navedeno,Small firm wants invoice automation.,ok,KLIJENT,1,2026-12-08T09:05:00+01:00,2026-12-08T09:05:00+01:00,TESTNI RED

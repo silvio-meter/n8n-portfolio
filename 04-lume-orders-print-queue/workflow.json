@@ -1,0 +1,1369 @@
+{
+  "name": "Lume: narudzbe i red za ispis (orders & print queue)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "wf4-trig-15m",
+      "name": "Svakih 15 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -900,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf4-trig-manual-intake",
+      "name": "Rucno: obrada narudzbi",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf4-trig-daily",
+      "name": "Dnevno 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -900,
+        -180
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf4-trig-manual-daily",
+      "name": "Rucno: dnevni pregled ispisa",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p-notify",
+              "name": "notify_email",
+              "value": "owner@example.com",
+              "type": "string"
+            },
+            {
+              "id": "p-owner",
+              "name": "owner_name",
+              "value": "Silvio Meter",
+              "type": "string"
+            },
+            {
+              "id": "p-brand",
+              "name": "brand_name",
+              "value": "Lume",
+              "type": "string"
+            },
+            {
+              "id": "p-sheet",
+              "name": "sheet_url",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "p-ship-pickup",
+              "name": "shipping_pickup_eur",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "p-ship-pak",
+              "name": "shipping_paketomat_eur",
+              "value": 3.5,
+              "type": "number"
+            },
+            {
+              "id": "p-ship-adr",
+              "name": "shipping_adresa_eur",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "p-free",
+              "name": "free_shipping_above_eur",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "p-rush",
+              "name": "rush_days",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "p-high",
+              "name": "high_priority_days",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "p-proof-wait",
+              "name": "proof_wait_alert_days",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "p-max",
+              "name": "max_new_per_run",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "p-today",
+              "name": "today_override",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wf4-postavke",
+      "name": "Postavke",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -640,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-branch",
+              "leftValue": "={{ $('Dnevno 08:00').isExecuted || $('Rucno: dnevni pregled ispisa').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf4-branch",
+      "name": "Koja grana?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -420,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "id": "wf4-daily-read-orders",
+      "name": "Dnevno: citaj narudzbe",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -140,
+        -140
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "id": "wf4-daily-read-queue",
+      "name": "Dnevno: citaj red",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        100,
+        -140
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Postavke').first().json;\nconst rawNarudzbe = $('Dnevno: citaj narudzbe').all().map(i => i.json || {});\nconst rawRed = $('Dnevno: citaj red').all().map(i => i.json || {});\n\nfunction getZagrebDateStr(overrideStr) {\n  if (overrideStr && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(overrideStr).trim())) {\n    return String(overrideStr).trim();\n  }\n  const parts = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'Europe/Zagreb',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n  }).formatToParts(new Date());\n  const y = parts.find(p => p.type === 'year').value;\n  const m = parts.find(p => p.type === 'month').value;\n  const d = parts.find(p => p.type === 'day').value;\n  return y + '-' + m + '-' + d;\n}\n\nfunction diffDays(fromYmd, toYmd) {\n  const a = new Date(fromYmd + 'T00:00:00Z');\n  const b = new Date(toYmd + 'T00:00:00Z');\n  return Math.round((b.getTime() - a.getTime()) / 86400000);\n}\n\nfunction norm(v) {\n  return String(v == null ? '' : v).trim();\n}\n\nfunction fmtMin(totalMin) {\n  const m = Math.max(0, Math.round(Number(totalMin || 0)));\n  const h = Math.floor(m / 60);\n  const rem = m % 60;\n  return h > 0 ? (h + ' h ' + rem + ' min') : (rem + ' min');\n}\n\nconst today = getZagrebDateStr(cfg.today_override);\nconst rushDays = Number(cfg.rush_days ?? 2);\nconst proofWaitDays = Number(cfg.proof_wait_alert_days ?? 2);\nconst ymdRe = /^\\d{4}-\\d{2}-\\d{2}$/;\n\nconst orders = rawNarudzbe.filter(r => norm(r.order_id) !== '');\nconst queue = rawRed.filter(r => norm(r.queue_id) !== '' || norm(r.order_id) !== '');\n\nconst doneOrderStatuses = new Set(['ISPORUCENO', 'OTKAZANO']);\nconst doneQueueStatuses = new Set(['GOTOVO', 'OTKAZANO']);\n\nconst activeQueue = queue.filter(q => !doneQueueStatuses.has(norm(q.status_ispisa).toUpperCase()));\nconst prioWeight = { HITNO: 1, VISOK: 2, NORMALAN: 3 };\nactiveQueue.sort((a, b) => {\n  const wa = prioWeight[norm(a.prioritet).toUpperCase()] || 9;\n  const wb = prioWeight[norm(b.prioritet).toUpperCase()] || 9;\n  if (wa !== wb) return wa - wb;\n  const ra = norm(a.rok) || '9999-12-31';\n  const rb = norm(b.rok) || '9999-12-31';\n  if (ra !== rb) return ra.localeCompare(rb);\n  return norm(a.order_id).localeCompare(norm(b.order_id));\n});\n\nconst overdue = [];\nconst rush = [];\nconst readyToPrint = [];\nlet totalMin = 0;\nlet totalGrams = 0;\n\nfor (const q of activeQueue) {\n  const rok = norm(q.rok);\n  const st = norm(q.status_ispisa).toUpperCase();\n  totalMin += Number(q.procijenjeno_min || 0);\n  totalGrams += Number(q.filament_g || 0);\n\n  if (ymdRe.test(rok)) {\n    const d = diffDays(today, rok);\n    if (d < 0) {\n      overdue.push({ ...q, days_delta: d });\n    } else if (d <= rushDays) {\n      rush.push({ ...q, days_delta: d });\n    }\n  }\n  if (st === 'SPREMNO_ZA_ISPIS' || st === 'U_ISPISU') {\n    readyToPrint.push(q);\n  }\n}\n\nconst waitingProofAlerts = [];\nconst validationErrors = [];\nconst unprocessedNew = [];\n\nfor (const o of orders) {\n  const st = norm(o.status).toUpperCase();\n  if (doneOrderStatuses.has(st)) continue;\n\n  if (st === 'NOVA') {\n    unprocessedNew.push(o);\n  } else if (st === 'GRESKA_VALIDACIJE') {\n    validationErrors.push(o);\n  } else if (st === 'CEKA_NACRT') {\n    const sentDate = norm(o.nacrt_poslan_datum);\n    const waited = ymdRe.test(sentDate) ? diffDays(sentDate, today) : proofWaitDays;\n    if (waited >= proofWaitDays) {\n      waitingProofAlerts.push({ ...o, waited_days: waited });\n    }\n  }\n}\n\nconst lines = [];\nlines.push('Lume dnevni pregled reda za 3D ispis (' + today + ')');\nif (cfg.today_override) {\n  lines.push('(Testni datum today_override: ' + today + ')');\n}\nlines.push('');\n\nif (activeQueue.length === 0 && validationErrors.length === 0 && waitingProofAlerts.length === 0 && unprocessedNew.length === 0) {\n  lines.push('Red za ispis je trenutno prazan. Nema aktivnih narudzbi ni upozorenja.');\n} else {\n  lines.push(\n    'SAZETAK: aktivnih stavki u redu = ' + activeQueue.length +\n    ' | ukupno vrijeme ispisa = ' + fmtMin(totalMin) +\n    ' | procijenjeni filament = ' + Math.round(totalGrams) + ' g'\n  );\n  lines.push('');\n\n  if (overdue.length > 0) {\n    lines.push('ZAKASNJENO (PREKORACEN ROK) (' + overdue.length + '):');\n    for (const q of overdue) {\n      lines.push(\n        '- ' + q.order_id + ' | ' + q.kupac + ' | ' + q.naziv_proizvoda + ' x' + q.kolicina +\n        ' | rok ' + q.rok + ' (kasni ' + Math.abs(q.days_delta) + ' d) | status: ' + q.status_ispisa\n      );\n    }\n    lines.push('');\n  }\n\n  if (rush.length > 0) {\n    lines.push('HITNO (ROK UNUTAR ' + rushDays + ' DANA) (' + rush.length + '):');\n    for (const q of rush) {\n      lines.push(\n        '- ' + q.order_id + ' | ' + q.kupac + ' | ' + q.naziv_proizvoda + ' x' + q.kolicina +\n        ' | rok ' + q.rok + ' (za ' + q.days_delta + ' d) | ' + fmtMin(q.procijenjeno_min) + ' | status: ' + q.status_ispisa\n      );\n    }\n    lines.push('');\n  }\n\n  if (waitingProofAlerts.length > 0) {\n    lines.push('CEKA ODOBRENJE NACRTA (>= ' + proofWaitDays + ' DANA) (' + waitingProofAlerts.length + '):');\n    for (const o of waitingProofAlerts) {\n      lines.push(\n        '- ' + o.order_id + ' | ' + o.kupac + ' | ceka ' + o.waited_days + ' d (poslano: ' + (o.nacrt_poslan_datum || 'nije upisano') + ') | rok ' + o.rok\n      );\n    }\n    lines.push('');\n  }\n\n  if (readyToPrint.length > 0) {\n    lines.push('SPREMNO ZA ISPIS / U ISPISU (' + readyToPrint.length + '):');\n    readyToPrint.forEach((q, idx) => {\n      lines.push(\n        (idx + 1) + '. ' + q.order_id + ' | ' + q.kupac + ' | ' + q.naziv_proizvoda + ' x' + q.kolicina +\n        ' | boja: ' + q.boja + ' | ' + fmtMin(q.procijenjeno_min) + ' / ' + q.filament_g + ' g | rok ' + q.rok + ' [' + q.status_ispisa + ']'\n      );\n    });\n    lines.push('');\n  }\n\n  if (unprocessedNew.length > 0) {\n    lines.push('NEOBRADJENE NOVE NARUDZBE (status NOVA): ' + unprocessedNew.length + ' (' + unprocessedNew.map(x => x.order_id).join(', ') + ')');\n    lines.push('');\n  }\n\n  if (validationErrors.length > 0) {\n    lines.push('GRESKE VALIDACIJE (' + validationErrors.length + '):');\n    for (const o of validationErrors) {\n      lines.push('- ' + o.order_id + ' | ' + (o.kupac || '(bez imena)') + ' | ' + o.validacija);\n    }\n    lines.push('');\n  }\n}\n\nlines.push('Tablica: ' + (cfg.sheet_url || ''));\n\nconst alertFlags = [];\nif (overdue.length > 0) alertFlags.push(overdue.length + ' kasni');\nif (rush.length > 0) alertFlags.push(rush.length + ' hitno');\nif (waitingProofAlerts.length > 0) alertFlags.push(waitingProofAlerts.length + ' ceka nacrt');\n\nconst subject = '[Lume ispis] ' + today + ': ' + activeQueue.length + ' u redu' +\n  (alertFlags.length > 0 ? ' (' + alertFlags.join(', ') + ')' : '');\n\nreturn [{\n  json: {\n    today,\n    active_count: activeQueue.length,\n    overdue_count: overdue.length,\n    rush_count: rush.length,\n    waiting_proof_count: waitingProofAlerts.length,\n    validation_error_count: validationErrors.length,\n    total_min: totalMin,\n    total_grams: Math.round(totalGrams),\n    subject,\n    body: lines.join('\\n'),\n  },\n}];"
+      },
+      "id": "wf4-daily-code",
+      "name": "Dnevni pregled ispisa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Postavke').first().json.notify_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf4-daily-send",
+      "name": "Posalji dnevni pregled",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        580,
+        -140
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "id": "wf4-read-katalog",
+      "name": "Procitaj katalog",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -140,
+        220
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "id": "wf4-read-narudzbe",
+      "name": "Procitaj narudzbe",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        220
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "id": "wf4-read-red",
+      "name": "Procitaj red za ispis",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        300,
+        220
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Postavke').first().json;\nconst rawKatalog = $('Procitaj katalog').all().map(i => i.json || {});\nconst rawNarudzbe = $('Procitaj narudzbe').all().map(i => i.json || {});\nconst rawRed = $('Procitaj red za ispis').all().map(i => i.json || {});\n\nfunction getZagrebDateStr(overrideStr) {\n  if (overrideStr && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(overrideStr).trim())) {\n    return String(overrideStr).trim();\n  }\n  const parts = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'Europe/Zagreb',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n  }).formatToParts(new Date());\n  const y = parts.find(p => p.type === 'year').value;\n  const m = parts.find(p => p.type === 'month').value;\n  const d = parts.find(p => p.type === 'day').value;\n  return y + '-' + m + '-' + d;\n}\n\nfunction diffDays(fromYmd, toYmd) {\n  const a = new Date(fromYmd + 'T00:00:00Z');\n  const b = new Date(toYmd + 'T00:00:00Z');\n  return Math.round((b.getTime() - a.getTime()) / 86400000);\n}\n\nfunction round2(n) {\n  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;\n}\n\nfunction norm(v) {\n  return String(v == null ? '' : v).trim();\n}\n\nconst today = getZagrebDateStr(cfg.today_override);\nconst nowIso = new Date().toISOString();\n\nconst katalogBySku = new Map();\nfor (const row of rawKatalog) {\n  const sku = norm(row.sku).toUpperCase();\n  if (!sku) continue;\n  katalogBySku.set(sku, {\n    sku,\n    naziv: norm(row.naziv),\n    kategorija: norm(row.kategorija),\n    cijena_eur: Number(row.cijena_eur || 0),\n    vrijeme_ispisa_min: Number(row.vrijeme_ispisa_min || 0),\n    filament_g: Number(row.filament_g || 0),\n    zahtijeva_nacrt: norm(row.zahtijeva_nacrt).toUpperCase() === 'DA',\n    aktivan: norm(row.aktivan).toUpperCase() === 'DA',\n  });\n}\n\nconst existingQueueByOrder = new Map();\nconst activeQueueForSorting = [];\nfor (const q of rawRed) {\n  const oid = norm(q.order_id);\n  const qid = norm(q.queue_id);\n  if (!oid && !qid) continue;\n  existingQueueByOrder.set(oid, q);\n  const st = norm(q.status_ispisa).toUpperCase();\n  if (st !== 'GOTOVO' && st !== 'OTKAZANO') {\n    activeQueueForSorting.push({\n      order_id: oid,\n      prioritet: norm(q.prioritet).toUpperCase() || 'NORMALAN',\n      rok: norm(q.rok) || '9999-12-31',\n    });\n  }\n}\n\nconst maxNew = Number(cfg.max_new_per_run || 10);\nconst rushDays = Number(cfg.rush_days ?? 2);\nconst highDays = Number(cfg.high_priority_days ?? 5);\nconst freeAbove = Number(cfg.free_shipping_above_eur ?? 50);\nconst shipPickup = Number(cfg.shipping_pickup_eur ?? 0);\nconst shipPaketomat = Number(cfg.shipping_paketomat_eur ?? 3.5);\nconst shipAdresa = Number(cfg.shipping_adresa_eur ?? 5);\n\nconst allowedShipping = {\n  osijek_preuzimanje: { label: 'osobno preuzimanje (Osijek)', fee: shipPickup },\n  paketomat: { label: 'paketomat (BoxNow / GLS)', fee: shipPaketomat },\n  dostava_adresa: { label: 'dostava na adresu', fee: shipAdresa },\n};\n\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconst ymdRe = /^\\d{4}-\\d{2}-\\d{2}$/;\n\nconst processed = [];\nconst seenOrderIds = new Set();\n\nfor (const row of rawNarudzbe) {\n  const orderId = norm(row.order_id);\n  if (!orderId) continue;\n  if (seenOrderIds.has(orderId)) continue;\n  seenOrderIds.add(orderId);\n\n  const status = norm(row.status).toUpperCase();\n  const nacrtOdobren = norm(row.nacrt_odobren).toUpperCase() === 'DA';\n  const existingQ = existingQueueByOrder.get(orderId);\n\n  // Case A: Proof just got approved on an existing CEKA_NACRT or ODOBRENO order -> promote queue item\n  if ((status === 'CEKA_NACRT' && nacrtOdobren) || (status === 'ODOBRENO' && existingQ && norm(existingQ.status_ispisa).toUpperCase() === 'CEKA_ODOBRENJE')) {\n    if (processed.length >= maxNew) break;\n    const skuKey = norm(row.sku).toUpperCase();\n    const cat = katalogBySku.get(skuKey);\n    const qty = Math.max(1, parseInt(norm(row.kolicina) || '1', 10) || 1);\n    const rok = norm(row.rok);\n    const daysLeft = ymdRe.test(rok) ? diffDays(today, rok) : 99;\n    const prioritet = daysLeft <= rushDays ? 'HITNO' : (daysLeft <= highDays ? 'VISOK' : 'NORMALAN');\n\n    processed.push({\n      _mode: 'approval_sync',\n      order_id: orderId,\n      datum_narudzbe: norm(row.datum_narudzbe) || today,\n      kupac: norm(row.kupac),\n      email: norm(row.email),\n      telefon: norm(row.telefon),\n      kanal: norm(row.kanal),\n      sku: skuKey,\n      kolicina: qty,\n      tekst_natpisa: norm(row.tekst_natpisa),\n      boja: norm(row.boja),\n      dostava: norm(row.dostava),\n      rok,\n      status: 'ODOBRENO',\n      cijena_eur: row.cijena_eur !== '' && row.cijena_eur != null ? Number(row.cijena_eur) : (cat ? round2(cat.cijena_eur * qty) : 0),\n      dostava_eur: row.dostava_eur !== '' && row.dostava_eur != null ? Number(row.dostava_eur) : 0,\n      ukupno_eur: row.ukupno_eur !== '' && row.ukupno_eur != null ? Number(row.ukupno_eur) : 0,\n      procijenjeno_min: row.procijenjeno_min !== '' && row.procijenjeno_min != null ? Number(row.procijenjeno_min) : (cat ? cat.vrijeme_ispisa_min * qty : 0),\n      nacrt_poslan_datum: norm(row.nacrt_poslan_datum),\n      nacrt_odobren: 'DA',\n      prioritet,\n      validacija: 'OK',\n      obradjeno_at: nowIso,\n      napomena: norm(row.napomena),\n      // Queue fields\n      needs_queue: true,\n      queue_id: 'Q-' + orderId,\n      naziv_proizvoda: cat ? cat.naziv : norm(existingQ?.naziv_proizvoda || skuKey),\n      filament_g: cat ? cat.filament_g * qty : Number(existingQ?.filament_g || 0),\n      status_ispisa: 'SPREMNO_ZA_ISPIS',\n      kreirano_at: norm(existingQ?.kreirano_at) || nowIso,\n      azurirano_at: nowIso,\n      queue_napomena: 'Nacrt odobren, spremno za 3D ispis',\n      // No duplicate draft on approval sync\n      needs_draft: false,\n      draft_subject: '',\n      draft_body: '',\n    });\n    continue;\n  }\n\n  // Case B: New order intake\n  if (status !== 'NOVA') continue;\n  if (processed.length >= maxNew) break;\n\n  const kupac = norm(row.kupac);\n  const email = norm(row.email);\n  const skuKey = norm(row.sku).toUpperCase();\n  const qtyRaw = Number(row.kolicina);\n  const tekst = norm(row.tekst_natpisa);\n  const boja = norm(row.boja) || 'po dogovoru';\n  const dostavaKey = norm(row.dostava).toLowerCase();\n  const rok = norm(row.rok);\n\n  const errors = [];\n  if (!kupac) errors.push('nedostaje ime kupca');\n  if (!email || !emailRe.test(email)) errors.push('neispravan ili prazan email');\n  const cat = katalogBySku.get(skuKey);\n  if (!cat) {\n    errors.push('nepoznat SKU (' + (skuKey || 'prazno') + ')');\n  } else if (!cat.aktivan) {\n    errors.push('SKU nije aktivan (' + skuKey + ')');\n  }\n  if (!Number.isInteger(qtyRaw) || qtyRaw < 1) errors.push('kolicina mora biti cijeli broj >= 1');\n  if (!allowedShipping[dostavaKey]) errors.push('nepoznata dostava (' + (dostavaKey || 'prazno') + ')');\n  if (!ymdRe.test(rok)) errors.push('neispravan rok (ocekivan YYYY-MM-DD)');\n  if (cat && cat.zahtijeva_nacrt && !tekst) errors.push('nedostaje tekst_natpisa za personalizaciju');\n\n  if (errors.length > 0) {\n    processed.push({\n      _mode: 'validation_error',\n      order_id: orderId,\n      datum_narudzbe: norm(row.datum_narudzbe) || today,\n      kupac,\n      email,\n      telefon: norm(row.telefon),\n      kanal: norm(row.kanal),\n      sku: skuKey,\n      kolicina: row.kolicina ?? '',\n      tekst_natpisa: tekst,\n      boja: norm(row.boja),\n      dostava: dostavaKey,\n      rok,\n      status: 'GRESKA_VALIDACIJE',\n      cijena_eur: '',\n      dostava_eur: '',\n      ukupno_eur: '',\n      procijenjeno_min: '',\n      nacrt_poslan_datum: '',\n      nacrt_odobren: norm(row.nacrt_odobren) || 'NE',\n      prioritet: '',\n      validacija: 'GRESKA: ' + errors.join('; '),\n      obradjeno_at: nowIso,\n      napomena: norm(row.napomena),\n      needs_queue: false,\n      queue_id: '',\n      naziv_proizvoda: '',\n      filament_g: 0,\n      status_ispisa: '',\n      kreirano_at: '',\n      azurirano_at: '',\n      queue_napomena: '',\n      needs_draft: false,\n      draft_subject: '',\n      draft_body: '',\n    });\n    continue;\n  }\n\n  const cijenaEur = round2(cat.cijena_eur * qtyRaw);\n  const shipInfo = allowedShipping[dostavaKey];\n  const dostavaEur = (dostavaKey === 'osijek_preuzimanje' || cijenaEur >= freeAbove) ? 0 : round2(shipInfo.fee);\n  const ukupnoEur = round2(cijenaEur + dostavaEur);\n  const procijenjenoMin = cat.vrijeme_ispisa_min * qtyRaw;\n  const filamentG = cat.filament_g * qtyRaw;\n\n  const daysLeft = diffDays(today, rok);\n  const prioritet = daysLeft <= rushDays ? 'HITNO' : (daysLeft <= highDays ? 'VISOK' : 'NORMALAN');\n\n  const needsProof = cat.zahtijeva_nacrt && !nacrtOdobren;\n  const newStatus = needsProof ? 'CEKA_NACRT' : 'ODOBRENO';\n  const queueStatus = needsProof ? 'CEKA_ODOBRENJE' : 'SPREMNO_ZA_ISPIS';\n  const nacrtDatum = needsProof ? today : norm(row.nacrt_poslan_datum);\n\n  const cijenaStr = ukupnoEur.toFixed(2).replace('.', ',') + ' EUR';\n  const dostavaNote = dostavaEur === 0\n    ? shipInfo.label + ' (besplatno)'\n    : shipInfo.label + ' (' + dostavaEur.toFixed(2).replace('.', ',') + ' EUR)';\n\n  const draftSubject = needsProof\n    ? 'Lume narudzba ' + orderId + ': potvrda detalja i nacrt prije ispisa'\n    : 'Lume narudzba ' + orderId + ': potvrda i ulazak u red za 3D ispis';\n\n  const draftBody = needsProof\n    ? [\n        'Pozdrav ' + kupac + ',',\n        '',\n        'hvala na narudzbi u Lume! Zabiljezili smo vase podatke:',\n        '- Proizvod: ' + cat.naziv + ' (kolicina: ' + qtyRaw + ')',\n        '- Tekst / personalizacija: ' + tekst,\n        '- Boja: ' + boja,\n        '- Dostava: ' + dostavaNote,\n        '- Ukupno: ' + cijenaStr,\n        '- Ciljani rok: ' + rok,\n        '',\n        'Prije nego sto pokrenemo 3D ispis, saljemo vam vizualni nacrt na provjeru (u privitku ili u sljedecoj poruci). Cim potvrdite da vam raspored i tekst odgovaraju, narudzba ide ravno na ispis.',\n        '',\n        'Ako zelite bilo kakvu izmjenu, slobodno odgovorite na ovaj mail.',\n        '',\n        'Lijep pozdrav,',\n        (cfg.owner_name || 'Silvio Meter'),\n        (cfg.brand_name || 'Lume') + ' (Osijek)',\n      ].join('\\n')\n    : [\n        'Pozdrav ' + kupac + ',',\n        '',\n        'hvala na narudzbi u Lume! Vasa narudzba je potvrdjena i dodana u red za 3D ispis:',\n        '- Proizvod: ' + cat.naziv + ' (kolicina: ' + qtyRaw + ')',\n        '- Tekst / personalizacija: ' + (tekst || 'standardno'),\n        '- Boja: ' + boja,\n        '- Dostava: ' + dostavaNote,\n        '- Ukupno: ' + cijenaStr,\n        '- Ciljani rok: ' + rok,\n        '',\n        'Javit cemo vam se cim bude ispisano i spremno za preuzimanje ili slanje.',\n        '',\n        'Lijep pozdrav,',\n        (cfg.owner_name || 'Silvio Meter'),\n        (cfg.brand_name || 'Lume') + ' (Osijek)',\n      ].join('\\n');\n\n  activeQueueForSorting.push({ order_id: orderId, prioritet, rok });\n\n  processed.push({\n    _mode: 'new_order',\n    order_id: orderId,\n    datum_narudzbe: norm(row.datum_narudzbe) || today,\n    kupac,\n    email,\n    telefon: norm(row.telefon),\n    kanal: norm(row.kanal),\n    sku: skuKey,\n    kolicina: qtyRaw,\n    tekst_natpisa: tekst,\n    boja,\n    dostava: dostavaKey,\n    rok,\n    status: newStatus,\n    cijena_eur: cijenaEur,\n    dostava_eur: dostavaEur,\n    ukupno_eur: ukupnoEur,\n    procijenjeno_min: procijenjenoMin,\n    nacrt_poslan_datum: nacrtDatum,\n    nacrt_odobren: nacrtOdobren ? 'DA' : 'NE',\n    prioritet,\n    validacija: 'OK',\n    obradjeno_at: nowIso,\n    napomena: norm(row.napomena),\n    needs_queue: true,\n    queue_id: 'Q-' + orderId,\n    naziv_proizvoda: cat.naziv,\n    filament_g: filamentG,\n    status_ispisa: queueStatus,\n    kreirano_at: existingQ ? (norm(existingQ.kreirano_at) || nowIso) : nowIso,\n    azurirano_at: nowIso,\n    queue_napomena: needsProof ? 'Ceka odobrenje nacrta prije ispisa' : 'Spremno za Bambu Studio i ispis',\n    needs_draft: !existingQ,\n    draft_subject: draftSubject,\n    draft_body: draftBody,\n  });\n}\n\nif (processed.length === 0) {\n  return [];\n}\n\n// Deterministic queue rank (redoslijed) by priority weight, then deadline, then order_id\nconst prioWeight = { HITNO: 1, VISOK: 2, NORMALAN: 3 };\nconst dedupActive = new Map();\nfor (const q of activeQueueForSorting) {\n  dedupActive.set(q.order_id, q);\n}\nconst sortedActive = Array.from(dedupActive.values()).sort((a, b) => {\n  const wa = prioWeight[a.prioritet] || 9;\n  const wb = prioWeight[b.prioritet] || 9;\n  if (wa !== wb) return wa - wb;\n  if (a.rok !== b.rok) return a.rok.localeCompare(b.rok);\n  return a.order_id.localeCompare(b.order_id);\n});\nconst rankByOrder = new Map();\nsortedActive.forEach((item, idx) => rankByOrder.set(item.order_id, idx + 1));\n\nfor (const item of processed) {\n  item.redoslijed = item.needs_queue ? (rankByOrder.get(item.order_id) || 99) : '';\n}\n\nreturn processed.map(json => ({ json }));"
+      },
+      "id": "wf4-process-orders",
+      "name": "Obradi nove narudzbe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "status": "={{ $json.status }}",
+            "cijena_eur": "={{ $json.cijena_eur }}",
+            "dostava_eur": "={{ $json.dostava_eur }}",
+            "ukupno_eur": "={{ $json.ukupno_eur }}",
+            "procijenjeno_min": "={{ $json.procijenjeno_min }}",
+            "nacrt_poslan_datum": "={{ $json.nacrt_poslan_datum }}",
+            "nacrt_odobren": "={{ $json.nacrt_odobren }}",
+            "prioritet": "={{ $json.prioritet }}",
+            "validacija": "={{ $json.validacija }}",
+            "obradjeno_at": "={{ $json.obradjeno_at }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "datum_narudzbe",
+              "displayName": "datum_narudzbe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac",
+              "displayName": "kupac",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "telefon",
+              "displayName": "telefon",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kanal",
+              "displayName": "kanal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kolicina",
+              "displayName": "kolicina",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tekst_natpisa",
+              "displayName": "tekst_natpisa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "boja",
+              "displayName": "boja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dostava",
+              "displayName": "dostava",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rok",
+              "displayName": "rok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "cijena_eur",
+              "displayName": "cijena_eur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dostava_eur",
+              "displayName": "dostava_eur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ukupno_eur",
+              "displayName": "ukupno_eur",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "procijenjeno_min",
+              "displayName": "procijenjeno_min",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nacrt_poslan_datum",
+              "displayName": "nacrt_poslan_datum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nacrt_odobren",
+              "displayName": "nacrt_odobren",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prioritet",
+              "displayName": "prioritet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "validacija",
+              "displayName": "validacija",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "obradjeno_at",
+              "displayName": "obradjeno_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "napomena",
+              "displayName": "napomena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "wf4-write-order",
+      "name": "Upisi narudzbu",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        760,
+        220
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Obradi nove narudzbe').all();"
+      },
+      "id": "wf4-reemit",
+      "name": "Vrati podatke narudzbe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-queue",
+              "leftValue": "={{ $json.needs_queue }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf4-if-queue",
+      "name": "Za red za ispis?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "queue_id": "={{ $json.queue_id }}",
+            "order_id": "={{ $json.order_id }}",
+            "kupac": "={{ $json.kupac }}",
+            "sku": "={{ $json.sku }}",
+            "naziv_proizvoda": "={{ $json.naziv_proizvoda }}",
+            "kolicina": "={{ $json.kolicina }}",
+            "boja": "={{ $json.boja }}",
+            "tekst_natpisa": "={{ $json.tekst_natpisa }}",
+            "procijenjeno_min": "={{ $json.procijenjeno_min }}",
+            "filament_g": "={{ $json.filament_g }}",
+            "rok": "={{ $json.rok }}",
+            "prioritet": "={{ $json.prioritet }}",
+            "redoslijed": "={{ $json.redoslijed }}",
+            "status_ispisa": "={{ $json.status_ispisa }}",
+            "kreirano_at": "={{ $json.kreirano_at }}",
+            "azurirano_at": "={{ $json.azurirano_at }}",
+            "napomena": "={{ $json.queue_napomena }}"
+          },
+          "matchingColumns": [
+            "queue_id"
+          ],
+          "schema": [
+            {
+              "id": "queue_id",
+              "displayName": "queue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac",
+              "displayName": "kupac",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "naziv_proizvoda",
+              "displayName": "naziv_proizvoda",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kolicina",
+              "displayName": "kolicina",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "boja",
+              "displayName": "boja",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tekst_natpisa",
+              "displayName": "tekst_natpisa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "procijenjeno_min",
+              "displayName": "procijenjeno_min",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "filament_g",
+              "displayName": "filament_g",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "rok",
+              "displayName": "rok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prioritet",
+              "displayName": "prioritet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "redoslijed",
+              "displayName": "redoslijed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_ispisa",
+              "displayName": "status_ispisa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kreirano_at",
+              "displayName": "kreirano_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "azurirano_at",
+              "displayName": "azurirano_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "napomena",
+              "displayName": "napomena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "wf4-write-queue",
+      "name": "Upisi u red za ispis",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1460,
+        60
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-draft",
+              "leftValue": "={{ $json.needs_draft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf4-if-draft",
+      "name": "Treba Gmail nacrt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.draft_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.draft_body }}",
+        "options": {
+          "sendTo": "={{ $json.email }}"
+        }
+      },
+      "id": "wf4-gmail-draft",
+      "name": "Kreiraj Gmail nacrt kupcu",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1460,
+        240
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Postavke').first().json;\nconst items = $('Vrati podatke narudzbe').all().map(i => i.json);\n\nconst validNew = items.filter(x => x._mode === 'new_order');\nconst promoted = items.filter(x => x._mode === 'approval_sync');\nconst invalid = items.filter(x => x._mode === 'validation_error');\nconst draftsCount = items.filter(x => x.needs_draft).length;\n\nconst lines = [];\nlines.push('Lume: obradjene narudzbe (' + items.length + ')');\nlines.push('');\n\nif (validNew.length > 0) {\n  lines.push('NOVE VALJANE NARUDZBE (' + validNew.length + '):');\n  for (const x of validNew) {\n    lines.push(\n      '- ' + x.order_id + ' | ' + x.kupac + ' | ' + x.naziv_proizvoda + ' x' + x.kolicina +\n      ' | ' + Number(x.ukupno_eur).toFixed(2) + ' EUR | rok ' + x.rok +\n      ' | prioritet: ' + x.prioritet + ' | status: ' + x.status + ' (red: #' + x.redoslijed + ')'\n    );\n  }\n  lines.push('');\n}\n\nif (promoted.length > 0) {\n  lines.push('ODOBRENI NACRTI -> SPREMNO ZA ISPIS (' + promoted.length + '):');\n  for (const x of promoted) {\n    lines.push('- ' + x.order_id + ' | ' + x.kupac + ' | ' + x.naziv_proizvoda + ' | rok ' + x.rok + ' | red: #' + x.redoslijed);\n  }\n  lines.push('');\n}\n\nif (invalid.length > 0) {\n  lines.push('GRESKE VALIDACIJE (POTREBNA RUCNA PROVJERA) (' + invalid.length + '):');\n  for (const x of invalid) {\n    lines.push('- ' + x.order_id + ' | ' + (x.kupac || '(bez imena)') + ' | ' + x.validacija);\n  }\n  lines.push('');\n}\n\nif (draftsCount > 0) {\n  lines.push('U Gmail Drafts ceka ' + draftsCount + ' nacrt(a) za kupce. Nista nije automatski poslano kupcima.');\n} else {\n  lines.push('Nije kreiran nijedan novi Gmail nacrt za kupce.');\n}\nlines.push('Tablica: ' + (cfg.sheet_url || ''));\n\nconst subject = '[Lume] Obradjeno narudzbi: ' + items.length +\n  (invalid.length > 0 ? ' (' + invalid.length + ' greska)' : '') +\n  (draftsCount > 0 ? ' | ' + draftsCount + ' nacrt(a) u Drafts' : '');\n\nreturn [{ json: { subject, body: lines.join('\\n') } }];"
+      },
+      "id": "wf4-owner-summary",
+      "name": "Sastavi obavijest vlasniku",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Postavke').first().json.notify_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf4-owner-send",
+      "name": "Obavijest Silviju",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1460,
+        420
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Okidaci i grane\\n- **Obrada narudzbi** (svakih 15 min ili rucno): obradjuje nove narudzbe (`status = NOVA`) i odobrene nacrte (`nacrt_odobren = DA`).\\n- **Dnevni pregled ispisa** (08:00 ili rucno): salje pregled reda za ispis, kasnjenja i cekanja na nacrt.\\n- Za testiranje datuma upisi `today_override` u cvoru `Postavke` (npr. `2026-12-20`), poslije ga obrisi.",
+        "height": 220,
+        "width": 340,
+        "color": 4
+      },
+      "id": "wf4-note-1",
+      "name": "Biljeska: okidaci",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -940,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sigurnost i idempotentnost\\n- **Kupcima se nikad ne salje mail automatski**: kreira se iskljucivo **Gmail nacrt** u Drafts.\\n- Upis u `Narudzbe` ide po `order_id`, a u `Red_za_ispis` po `queue_id` (`Q-<order_id>`), pa ponovno pokretanje ne stvara duplikate.\\n- 100% deterministicki (0 AI tokena): cijene, dostava, vrijeme ispisa, filament i prioritet racunaju se iz kartice `Katalog`.",
+        "height": 220,
+        "width": 400,
+        "color": 5
+      },
+      "id": "wf4-note-2",
+      "name": "Biljeska: sigurnost",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        520,
+        -440
+      ]
+    }
+  ],
+  "connections": {
+    "Svakih 15 min": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rucno: obrada narudzbi": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dnevno 08:00": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rucno: dnevni pregled ispisa": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postavke": {
+      "main": [
+        [
+          {
+            "node": "Koja grana?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Koja grana?": {
+      "main": [
+        [
+          {
+            "node": "Dnevno: citaj narudzbe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Procitaj katalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dnevno: citaj narudzbe": {
+      "main": [
+        [
+          {
+            "node": "Dnevno: citaj red",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dnevno: citaj red": {
+      "main": [
+        [
+          {
+            "node": "Dnevni pregled ispisa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dnevni pregled ispisa": {
+      "main": [
+        [
+          {
+            "node": "Posalji dnevni pregled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj katalog": {
+      "main": [
+        [
+          {
+            "node": "Procitaj narudzbe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj narudzbe": {
+      "main": [
+        [
+          {
+            "node": "Procitaj red za ispis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj red za ispis": {
+      "main": [
+        [
+          {
+            "node": "Obradi nove narudzbe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obradi nove narudzbe": {
+      "main": [
+        [
+          {
+            "node": "Upisi narudzbu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upisi narudzbu": {
+      "main": [
+        [
+          {
+            "node": "Vrati podatke narudzbe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vrati podatke narudzbe": {
+      "main": [
+        [
+          {
+            "node": "Za red za ispis?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Treba Gmail nacrt?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sastavi obavijest vlasniku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Za red za ispis?": {
+      "main": [
+        [
+          {
+            "node": "Upisi u red za ispis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Treba Gmail nacrt?": {
+      "main": [
+        [
+          {
+            "node": "Kreiraj Gmail nacrt kupcu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Sastavi obavijest vlasniku": {
+      "main": [
+        [
+          {
+            "node": "Obavijest Silviju",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveManualExecutions": true
+  },
+  "tags": []
+}

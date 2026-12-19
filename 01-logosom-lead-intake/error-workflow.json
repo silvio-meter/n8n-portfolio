@@ -1,0 +1,88 @@
+{
+  "name": "LOGOSOM: obrada gresaka (error handler)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "561cdd56-bc4c-50b6-9616-3e35353d6be0",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Formatiranje poruke o grešci\nconst e = $input.first().json;\nconst wf = (e.workflow && e.workflow.name) || 'nepoznat workflow';\nconst node = (e.execution && e.execution.lastNodeExecuted) || 'nepoznat čvor';\nconst msg = (e.execution && e.execution.error && e.execution.error.message) || 'bez poruke';\nconst url = (e.execution && e.execution.url) || '';\nconst id = (e.execution && e.execution.id) || '';\nreturn [{ json: {\n  subject: `[n8n GREŠKA] ${wf} | ${node}`.replace(/[\\r\\n]+/g, ' '),\n  body: [\n    'Workflow je zapeo i upit možda nije obrađen do kraja.',\n    '',\n    `Workflow: ${wf}`,\n    `Čvor: ${node}`,\n    `Greška: ${msg}`,\n    `Execution ID: ${id}`,\n    `Otvori izvršenje: ${url}`,\n    '',\n    'Provjeri izvršenje (tamo je izvorni upit) i obradi lead ručno ako treba.'\n  ].join('\\n')\n} }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "899cbee8-fb0f-dca2-3fba-980884cd1f0f",
+      "name": "Formatiraj gresku"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "owner@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "8f265d9d-386b-b0da-1c50-a6619680639a",
+      "name": "Obavijest o gresci",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Formatiraj gresku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatiraj gresku": {
+      "main": [
+        [
+          {
+            "node": "Obavijest o gresci",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb"
+  },
+  "pinData": {}
+}

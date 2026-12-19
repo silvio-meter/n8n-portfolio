@@ -1,0 +1,807 @@
+{
+  "name": "Radar oglasa za posao (job-ad radar)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "wf5-trig-weekdays",
+      "name": "Radnim danom 07:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -940,
+        -60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf5-trig-manual",
+      "name": "Rucno: provjeri oglase",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -940,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p-notify",
+              "name": "notify_email",
+              "value": "owner@example.com",
+              "type": "string"
+            },
+            {
+              "id": "p-owner",
+              "name": "owner_name",
+              "value": "Silvio Meter",
+              "type": "string"
+            },
+            {
+              "id": "p-sheet",
+              "name": "sheet_url",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "p-max",
+              "name": "max_per_email",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "p-min-net",
+              "name": "min_net_monthly_eur",
+              "value": 2200,
+              "type": "number"
+            },
+            {
+              "id": "p-min-gm",
+              "name": "min_gross_monthly_eur",
+              "value": 3300,
+              "type": "number"
+            },
+            {
+              "id": "p-min-ga",
+              "name": "min_gross_annual_eur",
+              "value": 39600,
+              "type": "number"
+            },
+            {
+              "id": "p-fx-usd",
+              "name": "usd_to_eur",
+              "value": 0.92,
+              "type": "number"
+            },
+            {
+              "id": "p-fx-gbp",
+              "name": "gbp_to_eur",
+              "value": 1.18,
+              "type": "number"
+            },
+            {
+              "id": "p-fx-chf",
+              "name": "chf_to_eur",
+              "value": 1.06,
+              "type": "number"
+            },
+            {
+              "id": "p-fx-cad",
+              "name": "cad_to_eur",
+              "value": 0.66,
+              "type": "number"
+            },
+            {
+              "id": "p-fx-aud",
+              "name": "aud_to_eur",
+              "value": 0.6,
+              "type": "number"
+            },
+            {
+              "id": "p-excl",
+              "name": "excluded_companies",
+              "value": "automattic",
+              "type": "string"
+            },
+            {
+              "id": "p-rem",
+              "name": "remotive_url",
+              "value": "https://remotive.com/api/remote-jobs?limit=50",
+              "type": "string"
+            },
+            {
+              "id": "p-job",
+              "name": "jobicy_url",
+              "value": "https://jobicy.com/api/v2/remote-jobs?count=50",
+              "type": "string"
+            },
+            {
+              "id": "p-him",
+              "name": "himalayas_url",
+              "value": "https://himalayas.app/jobs/api?limit=50",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wf5-postavke",
+      "name": "Postavke",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -680,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "options": {}
+      },
+      "id": "wf5-read-seen",
+      "name": "Procitaj vidjene oglase",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -440,
+        40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Postavke').first().json.remotive_url }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf5-fetch-remotive",
+      "name": "Dohvati Remotive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -200,
+        40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Postavke').first().json.jobicy_url }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf5-fetch-jobicy",
+      "name": "Dohvati Jobicy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        40,
+        40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Postavke').first().json.himalayas_url }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf5-fetch-himalayas",
+      "name": "Dohvati Himalayas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Filtriraj i ocijeni oglase (100% deterministicki, 0 AI tokena)\nconst cfg = $('Postavke').first().json;\n\nconst notifyEmail = String(cfg.notify_email || 'owner@example.com').trim();\nconst sheetUrl = String(cfg.sheet_url || 'https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit').trim();\nconst maxPerEmail = Math.max(1, Number(cfg.max_per_email || 8));\nconst minNetMonthlyEur = Number(cfg.min_net_monthly_eur || 2200);\nconst minGrossMonthlyEur = Number(cfg.min_gross_monthly_eur || 3300);\nconst minGrossAnnualEur = Number(cfg.min_gross_annual_eur || 39600);\n\nconst fxRates = {\n  EUR: 1,\n  USD: Number(cfg.usd_to_eur || 0.92),\n  GBP: Number(cfg.gbp_to_eur || 1.18),\n  CHF: Number(cfg.chf_to_eur || 1.06),\n  CAD: Number(cfg.cad_to_eur || 0.66),\n  AUD: Number(cfg.aud_to_eur || 0.60),\n};\n\nconst excludedCompanies = String(cfg.excluded_companies || 'automattic')\n  .split(',')\n  .map((s) => s.trim().toLowerCase())\n  .filter(Boolean);\n\n// Vrijeme u Europe/Zagreb\nconst now = new Date();\nconst zagrebParts = new Intl.DateTimeFormat('en-GB', {\n  timeZone: 'Europe/Zagreb',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hour12: false,\n}).formatToParts(now);\nconst zp = {};\nfor (const p of zagrebParts) {\n  if (p.type !== 'literal') zp[p.type] = p.value;\n}\nconst todayIso = zp.year + '-' + zp.month + '-' + zp.day;\nconst nowStamp = todayIso + ' ' + zp.hour + ':' + zp.minute + ' CET';\nconst runId = 'RADAR-' + zp.year + zp.month + zp.day + '-' + zp.hour + zp.minute;\n\nfunction normalizeText(v) {\n  return String(v || '')\n    .replace(/[\\u2012\\u2013\\u2014\\u2015]/g, '-')\n    .replace(/<[^>]*>/g, ' ')\n    .replace(/&amp;/g, '&')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nfunction stripDiacritics(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase();\n}\n\nfunction canonicalUrl(raw) {\n  const s = String(raw || '').trim();\n  if (!s) return '';\n  try {\n    const u = new URL(s);\n    const keepParams = [];\n    for (const [k, v] of u.searchParams.entries()) {\n      const kl = k.toLowerCase();\n      if (\n        kl.startsWith('utm_') ||\n        kl === 'ref' ||\n        kl === 'source' ||\n        kl === 'fbclid' ||\n        kl === 'gclid'\n      ) {\n        continue;\n      }\n      keepParams.push([k, v]);\n    }\n    keepParams.sort((a, b) => a[0].localeCompare(b[0]));\n    const qs = keepParams.length\n      ? '?' + keepParams.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&')\n      : '';\n    const pathname = u.pathname.replace(/\\/+$/, '') || '/';\n    return (u.protocol + '//' + u.host.toLowerCase() + pathname + qs).trim();\n  } catch (e) {\n    return s.replace(/\\/+$/, '').toLowerCase();\n  }\n}\n\nfunction makeJobKey(source, idOrSlug, canonUrl) {\n  if (idOrSlug) {\n    return (source + ':' + String(idOrSlug)).toLowerCase().replace(/[^a-z0-9:._-]/g, '-').slice(0, 120);\n  }\n  return (source + ':' + canonUrl.replace(/^https?:\\/\\//, '')).toLowerCase().slice(0, 120);\n}\n\n// 1) Procitaj vec vidjene oglase iz tablice Oglasi (prazna tablica daje 1 prazan objekt)\nconst seenKeys = new Set();\nconst seenUrls = new Set();\nconst seenRows = $('Procitaj vidjene oglase').all().map((i) => i.json || {});\nfor (const row of seenRows) {\n  const jk = String(row.job_key || '').trim().toLowerCase();\n  const u = canonicalUrl(row.url || '');\n  if (jk) seenKeys.add(jk);\n  if (u) seenUrls.add(u);\n}\n\n// 2) Parsiraj 3 javna izvora (greska jednog izvora ne rusi pokretanje)\nconst feedErrors = [];\nconst allJobs = [];\n\nfunction parseFeed(nodeName, sourceName, extractFn) {\n  let items = [];\n  try {\n    items = $(nodeName).all();\n  } catch (e) {\n    feedErrors.push(sourceName + ': ' + String(e.message || e));\n    return;\n  }\n  if (!items || !items.length) {\n    feedErrors.push(sourceName + ': prazan odgovor');\n    return;\n  }\n  const body = items[0].json || {};\n  if (body.error) {\n    const msg = typeof body.error === 'string' ? body.error : (body.error.message || JSON.stringify(body.error));\n    feedErrors.push(sourceName + ': ' + String(msg).slice(0, 120));\n    return;\n  }\n  try {\n    const extracted = extractFn(body);\n    if (!Array.isArray(extracted)) {\n      feedErrors.push(sourceName + ': neocekivan format odgovora');\n      return;\n    }\n    for (const j of extracted) allJobs.push(j);\n  } catch (e) {\n    feedErrors.push(sourceName + ': ' + String(e.message || e).slice(0, 120));\n  }\n}\n\nparseFeed('Dohvati Remotive', 'Remotive', (body) => {\n  if (!Array.isArray(body.jobs)) throw new Error('nedostaje polje jobs');\n  return body.jobs.map((j) => ({\n    source: 'Remotive',\n    rawId: j.id || '',\n    company: normalizeText(j.company_name),\n    title: normalizeText(j.title),\n    location: normalizeText(j.candidate_required_location),\n    salaryText: normalizeText(j.salary),\n    salaryMin: null,\n    salaryMax: null,\n    salaryCurrency: '',\n    salaryPeriod: '',\n    tags: [normalizeText(j.category)].concat(Array.isArray(j.tags) ? j.tags.map(normalizeText) : []).filter(Boolean),\n    excerpt: normalizeText(j.description).slice(0, 600),\n    url: canonicalUrl(j.url),\n    publishedAt: String(j.publication_date || ''),\n  }));\n});\n\nparseFeed('Dohvati Jobicy', 'Jobicy', (body) => {\n  if (!Array.isArray(body.jobs)) throw new Error('nedostaje polje jobs');\n  return body.jobs.map((j) => ({\n    source: 'Jobicy',\n    rawId: j.id || j.jobSlug || '',\n    company: normalizeText(j.companyName),\n    title: normalizeText(j.jobTitle),\n    location: normalizeText(j.jobGeo),\n    salaryText: normalizeText(j.salary || ''),\n    salaryMin: j.salaryMin != null ? Number(j.salaryMin) : (j.annualSalaryMin != null ? Number(j.annualSalaryMin) : null),\n    salaryMax: j.salaryMax != null ? Number(j.salaryMax) : (j.annualSalaryMax != null ? Number(j.annualSalaryMax) : null),\n    salaryCurrency: normalizeText(j.salaryCurrency || ''),\n    salaryPeriod: normalizeText(j.salaryPeriod || (j.annualSalaryMin != null || j.annualSalaryMax != null ? 'yearly' : '')),\n    tags: (Array.isArray(j.jobIndustry) ? j.jobIndustry : [j.jobIndustry]).map(normalizeText).filter(Boolean),\n    excerpt: normalizeText(j.jobExcerpt || j.jobDescription || '').slice(0, 600),\n    url: canonicalUrl(j.url),\n    publishedAt: String(j.pubDate || ''),\n  }));\n});\n\nparseFeed('Dohvati Himalayas', 'Himalayas', (body) => {\n  if (!Array.isArray(body.jobs)) throw new Error('nedostaje polje jobs');\n  return body.jobs.map((j) => {\n    const locs = Array.isArray(j.locationRestrictions) ? j.locationRestrictions.map(normalizeText).filter(Boolean) : [];\n    const locText = locs.length ? locs.join(', ') : 'Worldwide';\n    const rawUrl = j.guid || j.applicationLink || '';\n    return {\n      source: 'Himalayas',\n      rawId: j.guid ? String(j.guid).split('/').pop() : '',\n      company: normalizeText(j.companyName),\n      title: normalizeText(j.title),\n      location: locText,\n      salaryText: '',\n      salaryMin: j.minSalary != null ? Number(j.minSalary) : null,\n      salaryMax: j.maxSalary != null ? Number(j.maxSalary) : null,\n      salaryCurrency: normalizeText(j.currency || ''),\n      salaryPeriod: normalizeText(j.salaryPeriod || ''),\n      tags: []\n        .concat(Array.isArray(j.categories) ? j.categories : [])\n        .concat(Array.isArray(j.parentCategories) ? j.parentCategories : [])\n        .map(normalizeText)\n        .filter(Boolean),\n      excerpt: normalizeText(j.excerpt || j.description || '').slice(0, 600),\n      url: canonicalUrl(rawUrl),\n      publishedAt: j.pubDate ? new Date(Number(j.pubDate) * 1000).toISOString() : '',\n    };\n  });\n});\n\n// 3) Kriteriji filtriranja\n\nfunction isExcludedCompany(company) {\n  const c = stripDiacritics(company);\n  return excludedCompanies.some((ex) => ex && c.includes(ex));\n}\n\n// Frontline podrska se odbija ako u naslovu stoji podrska / helpdesk / tier 1\nconst frontlineTitlePatterns = [\n  /\\bcustomer\\s+support\\b/,\n  /\\btechnical\\s+support\\b/,\n  /\\btech\\s+support\\b/,\n  /\\bclient\\s+support\\b/,\n  /\\bproduct\\s+support\\b/,\n  /\\bsupport\\s+(specialist|engineer|representative|agent|associate|advisor|analyst|coordinator)\\b/,\n  /\\bhelp\\s*desk\\b/,\n  /\\bservice\\s*desk\\b/,\n  /\\btier\\s*[- ]?1\\b/,\n  /\\bl1\\s+support\\b/,\n  /\\bcall\\s+center\\b/,\n  /\\bcontact\\s+center\\b/,\n  /\\bkorisnicka\\s+podrska\\b/,\n  /\\bsluzba\\s+za\\s+korisnike\\b/,\n  /\\bagent\\s+podrske\\b/,\n];\n\nfunction isFrontlineSupport(title) {\n  const t = stripDiacritics(title);\n  if (/\\b(qa|test|testing)\\s+automation\\b/.test(t)) return true;\n  return frontlineTitlePatterns.some((rx) => rx.test(t));\n}\n\n// Ciljane uloge (HR ili EN)\nconst roleRules = [\n  {\n    category: 'AI deployment i automatizacija',\n    weight: 35,\n    titlePatterns: [\n      /\\bai\\s+deployment\\b/,\n      /\\bai\\s+implementation\\b/,\n      /\\bai\\s+automation\\b/,\n      /\\bai\\s+solutions\\b/,\n      /\\bai\\s+agent(s)?\\b/,\n      /\\bai\\s+engineer\\b/,\n      /\\bai\\s+specialist\\b/,\n      /\\bautomation\\s+(engineer|specialist|consultant|architect|manager|lead|developer)\\b/,\n      /\\bworkflow\\s+automation\\b/,\n      /\\bn8n\\b/,\n      /\\bzapier\\b/,\n      /\\bmake\\.com\\b/,\n      /\\brpa\\s+(developer|engineer|consultant)\\b/,\n      /\\bautomatizacij[aeu]\\b/,\n    ],\n  },\n  {\n    category: 'AI evaluacija',\n    weight: 35,\n    titlePatterns: [\n      /\\bai\\s+eval(uation|uator)?\\b/,\n      /\\bmodel\\s+eval(uation|uator)?\\b/,\n      /\\bllm\\s+eval(uation|uator)?\\b/,\n      /\\bai\\s+quality\\b/,\n      /\\bai\\s+(data\\s+)?trainer\\b/,\n      /\\brlhf\\b/,\n      /\\bprompt\\s+engineer\\b/,\n      /\\beval(uation)?\\s+engineer\\b/,\n      /\\bevaluacij[aeu]\\s+ai\\b/,\n    ],\n  },\n  {\n    category: 'Implementacija i onboarding',\n    weight: 32,\n    titlePatterns: [\n      /\\bimplementation\\s+(manager|specialist|consultant|engineer|lead|architect)\\b/,\n      /\\b(technical|client|customer)\\s+onboarding\\b/,\n      /\\bonboarding\\s+(manager|specialist|consultant|lead)\\b/,\n      /\\bsolutions?\\s+(consultant|engineer|architect|specialist)\\b/,\n      /\\bdeployment\\s+(strategist|engineer|manager|specialist)\\b/,\n      /\\bimplementacij[aeu]\\b/,\n    ],\n  },\n  {\n    category: 'Customer Success',\n    weight: 30,\n    titlePatterns: [\n      /\\bcustomer\\s+success\\b/,\n      /\\bclient\\s+success\\b/,\n      /\\bcsm\\b/,\n      /\\baccount\\s+(manager|management|director)\\b/,\n      /\\bkey\\s+account\\b/,\n      /\\bstrategic\\s+account\\b/,\n      /\\bvoditelj\\s+klijenata\\b/,\n      /\\bupravljanje\\s+klijentima\\b/,\n    ],\n  },\n];\n\nfunction matchRole(job) {\n  const titleNorm = stripDiacritics(job.title);\n  const tagsNorm = stripDiacritics((job.tags || []).join(' '));\n  let best = null;\n  const reasons = [];\n\n  for (const rule of roleRules) {\n    let hitTitle = false;\n    for (const rx of rule.titlePatterns) {\n      if (rx.test(titleNorm)) {\n        hitTitle = true;\n        break;\n      }\n    }\n    if (hitTitle) {\n      const score = 50 + rule.weight;\n      if (!best || score > best.score) {\n        best = { category: rule.category, score };\n      }\n      reasons.push('naslov: ' + rule.category);\n    }\n  }\n\n  // Dodatni bonus ako i oznake ili opis potvrduju AI/automatizaciju/SaaS\n  if (best) {\n    if (/\\b(ai|llm|automation|n8n|saas|onboarding|workflow)\\b/.test(tagsNorm + ' ' + stripDiacritics(job.excerpt))) {\n      best.score = Math.min(100, best.score + 10);\n      reasons.push('AI/SaaS kontekst');\n    }\n    return { category: best.category, score: best.score, reasons };\n  }\n  return null;\n}\n\n// Lokacija: otvoreno za Hrvatsku (HR, EU, EMEA, Europe, Worldwide, Anywhere)\nconst allowLocationPatterns = [\n  /\\bcroatia\\b/,\n  /\\bhrvatska\\b/,\n  /\\banywhere\\b/,\n  /\\bworldwide\\b/,\n  /\\bglobal\\b/,\n  /\\beurope\\b/,\n  /\\beuropean\\s+union\\b/,\n  /\\beu\\b/,\n  /\\bemea\\b/,\n  /\\bcee\\b/,\n  /\\bcentral\\s+europe\\b/,\n  /\\bcet\\b/,\n  /\\bcest\\b/,\n  /\\butc\\s*\\+\\s*[12]\\b/,\n];\n\nconst blockLocationPatterns = [\n  /\\busa\\b/,\n  /\\bu\\.s\\.a?\\b/,\n  /\\bunited\\s+states\\b/,\n  /\\bus\\s+only\\b/,\n  /\\bamericas\\b/,\n  /\\bnorth\\s+america\\b/,\n  /\\blatam\\b/,\n  /\\blatin\\s+america\\b/,\n  /\\bcanada\\b/,\n  /\\buk\\s+only\\b/,\n  /\\bunited\\s+kingdom\\b/,\n  /\\bgreat\\s+britain\\b/,\n  /\\bgermany\\b/,\n  /\\bdeutschland\\b/,\n  /\\bdach\\b/,\n  /\\bfrance\\b/,\n  /\\bspain\\b/,\n  /\\bitaly\\b/,\n  /\\bnetherlands\\b/,\n  /\\bswitzerland\\b/,\n  /\\baustria\\b/,\n  /\\bpoland\\b/,\n  /\\bportugal\\b/,\n  /\\bireland\\b/,\n  /\\bsweden\\b/,\n  /\\baustralia\\b/,\n  /\\bnew\\s+zealand\\b/,\n  /\\bapac\\b/,\n  /\\basia\\b/,\n  /\\bindia\\b/,\n  /\\bphilippines\\b/,\n  /\\bbrazil\\b/,\n  /\\bmexico\\b/,\n  /\\bsouth\\s+africa\\b/,\n  /\\bon-?site\\b/,\n  /\\bhybrid\\b/,\n  /,\\s*(al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy)\\b/,\n];\n\nfunction checkLocation(locationRaw) {\n  const loc = stripDiacritics(locationRaw);\n  if (!loc || loc === 'remote') {\n    return { allowed: true, label: locationRaw || 'Remote', bonus: 3 };\n  }\n  const hasAllow = allowLocationPatterns.some((rx) => rx.test(loc));\n  if (hasAllow) {\n    // Ako izricito trazi on-site/hybrid izvan Hrvatske, odbij\n    if (/\\b(on-?site|hybrid)\\b/.test(loc) && !/\\b(croatia|hrvatska)\\b/.test(loc)) {\n      return { allowed: false, label: locationRaw, bonus: 0 };\n    }\n    const bonus = /\\b(croatia|hrvatska|eu|europe|emea)\\b/.test(loc) ? 5 : 3;\n    return { allowed: true, label: locationRaw, bonus };\n  }\n  const hasBlock = blockLocationPatterns.some((rx) => rx.test(loc));\n  if (hasBlock) {\n    return { allowed: false, label: locationRaw, bonus: 0 };\n  }\n  // Nepoznata konkretna lokacija bez oznake Europe/Worldwide -> konzervativno odbij\n  return { allowed: false, label: locationRaw, bonus: 0 };\n}\n\n// Placa: ako nije navedena -> ne odbijamo; ako je navedena -> provjeravamo prag\nfunction detectCurrency(text, explicitCurr) {\n  const c = String(explicitCurr || '').toUpperCase().trim();\n  if (c && fxRates[c]) return c;\n  const s = String(text || '');\n  if (/€|\\bEUR\\b/i.test(s)) return 'EUR';\n  if (/£|\\bGBP\\b/i.test(s)) return 'GBP';\n  if (/\\bCHF\\b/i.test(s)) return 'CHF';\n  if (/\\bCAD\\b|CA\\$/i.test(s)) return 'CAD';\n  if (/\\bAUD\\b|A\\$/i.test(s)) return 'AUD';\n  if (/\\$|\\bUSD\\b/i.test(s)) return 'USD';\n  return 'EUR';\n}\n\nfunction parseSalaryNumbers(text) {\n  const nums = [];\n  const rx = /(\\d+(?:[.,]\\d{3})*(?:[.,]\\d+)?)\\s*(k)?/gi;\n  let m;\n  while ((m = rx.exec(text)) !== null) {\n    let raw = m[1];\n    const hasK = Boolean(m[2]);\n    // Normaliziraj 50,000 ili 50.000 u 50000\n    if (/^\\d{1,3}([.,]\\d{3})+$/.test(raw)) {\n      raw = raw.replace(/[.,]/g, '');\n    } else {\n      raw = raw.replace(',', '.');\n    }\n    let val = parseFloat(raw);\n    if (!isNaN(val)) {\n      if (hasK) val *= 1000;\n      nums.push(val);\n    }\n  }\n  return nums;\n}\n\nfunction evaluateSalary(job) {\n  let minVal = job.salaryMin != null && !isNaN(job.salaryMin) && job.salaryMin > 0 ? Number(job.salaryMin) : null;\n  let maxVal = job.salaryMax != null && !isNaN(job.salaryMax) && job.salaryMax > 0 ? Number(job.salaryMax) : null;\n  const text = String(job.salaryText || '').trim();\n  const curr = detectCurrency(text, job.salaryCurrency);\n  const rate = fxRates[curr] || 1;\n  const periodHint = stripDiacritics((job.salaryPeriod || '') + ' ' + text);\n\n  if (minVal == null && maxVal == null && text) {\n    const nums = parseSalaryNumbers(text);\n    if (nums.length === 1) {\n      minVal = nums[0];\n      maxVal = nums[0];\n    } else if (nums.length >= 2) {\n      minVal = Math.min(nums[0], nums[1]);\n      maxVal = Math.max(nums[0], nums[1]);\n    }\n  }\n\n  if (minVal == null && maxVal == null) {\n    return { allowed: true, label: 'nije navedena' };\n  }\n\n  const refVal = maxVal != null ? maxVal : minVal;\n  const refEur = refVal * rate;\n\n  const isNet = /\\b(net|neto)\\b/.test(periodHint);\n  const isHourly = /\\b(hour|hourly|hr|sat|h)\\b|\\/h\\b|\\/hr\\b/.test(periodHint) || (refVal > 0 && refVal <= 250 && !/\\b(month|year|annual|k)\\b/.test(periodHint));\n  const isMonthly = /\\b(month|monthly|mo|mjesec|mj)\\b|\\/mo\\b/.test(periodHint) || (!isHourly && refVal >= 400 && refVal < 15000);\n\n  let allowed = true;\n  if (isHourly) {\n    const monthlyGrossEur = refEur * 160;\n    allowed = monthlyGrossEur >= (isNet ? minNetMonthlyEur : minGrossMonthlyEur);\n  } else if (isMonthly) {\n    allowed = refEur >= (isNet ? minNetMonthlyEur : minGrossMonthlyEur);\n  } else {\n    // Godisnja placa\n    const annualThreshold = isNet ? minNetMonthlyEur * 12 : minGrossAnnualEur;\n    allowed = refEur >= annualThreshold;\n  }\n\n  let label = text;\n  if (!label) {\n    const rangeStr = minVal != null && maxVal != null && minVal !== maxVal\n      ? Math.round(minVal) + ' do ' + Math.round(maxVal)\n      : String(Math.round(refVal));\n    const perStr = isHourly ? '/sat' : (isMonthly ? '/mj' : '/god');\n    label = rangeStr + ' ' + curr + perStr;\n  }\n  return { allowed, label };\n}\n\n// 4) Prođi kroz sve oglase\nconst runSeenKeys = new Set();\nconst runSeenUrls = new Set();\nconst matched = [];\n\nfor (const job of allJobs) {\n  if (!job.title || !job.url) continue;\n  if (isExcludedCompany(job.company)) continue;\n  if (isFrontlineSupport(job.title)) continue;\n\n  const roleMatch = matchRole(job);\n  if (!roleMatch) continue;\n\n  const locCheck = checkLocation(job.location);\n  if (!locCheck.allowed) continue;\n\n  const salCheck = evaluateSalary(job);\n  if (!salCheck.allowed) continue;\n\n  const key = makeJobKey(job.source, job.rawId, job.url);\n  if (seenKeys.has(key) || seenUrls.has(job.url) || runSeenKeys.has(key) || runSeenUrls.has(job.url)) {\n    continue;\n  }\n  runSeenKeys.add(key);\n  runSeenUrls.add(job.url);\n\n  if (locCheck.label && locCheck.label.length > 80) locCheck.label = locCheck.label.slice(0, 77) + '...';\n  const finalScore = Math.min(100, roleMatch.score + locCheck.bonus);\n  const razlog = roleMatch.reasons.join(', ') + '; lokacija: ' + locCheck.label;\n\n  matched.push({\n    job_key: key,\n    datum_pronalaska: todayIso,\n    izvor: job.source,\n    tvrtka: job.company || 'Nepoznata tvrtka',\n    pozicija: job.title,\n    lokacija: locCheck.label,\n    placa: salCheck.label,\n    kategorija: roleMatch.category,\n    ocjena: finalScore,\n    razlog,\n    url: job.url,\n    status: 'POSLANO',\n    _publishedAt: job.publishedAt || '',\n  });\n}\n\nmatched.sort((a, b) => {\n  if (b.ocjena !== a.ocjena) return b.ocjena - a.ocjena;\n  return String(b._publishedAt).localeCompare(String(a._publishedAt));\n});\n\nconst selected = matched.slice(0, maxPerEmail).map(({ _publishedAt, ...row }) => row);\nconst shouldSendEmail = selected.length > 0;\n\nlet emailSubject = '';\nlet emailBody = '';\n\nif (shouldSendEmail) {\n  emailSubject = '[Radar poslova] ' + todayIso + ': ' + selected.length + ' novih oglasa';\n  const lines = [\n    'Pozdrav Silvio,',\n    '',\n    'Pronadjeno je ' + selected.length + ' novih remote oglasa koji odgovaraju tvojim kriterijima (prikazano najvise ' + maxPerEmail + ' po izvjescu):',\n    '',\n  ];\n  selected.forEach((j, idx) => {\n    lines.push((idx + 1) + '. ' + j.pozicija + ' (' + j.tvrtka + ')');\n    lines.push('   Kategorija: ' + j.kategorija + ' | Ocjena: ' + j.ocjena + '/100 | Izvor: ' + j.izvor);\n    lines.push('   Lokacija: ' + j.lokacija + ' | Placa: ' + j.placa);\n    lines.push('   Link: ' + j.url);\n    lines.push('');\n  });\n  if (matched.length > selected.length) {\n    lines.push('Napomena: jos ' + (matched.length - selected.length) + ' odgovarajucih oglasa ostalo je za iduce pokretanje zbog ogranicenja od ' + maxPerEmail + ' linkova.');\n    lines.push('');\n  }\n  if (feedErrors.length) {\n    lines.push('Upozorenje (djelomicna greska izvora): ' + feedErrors.join(' | '));\n    lines.push('');\n  }\n  lines.push('Google tablica: ' + sheetUrl);\n  lines.push('Vazno: nista nije poslano poslodavcima; prijave uvijek radis sam.');\n  emailBody = lines.join('\\n');\n}\n\nconst napomenaParts = [];\nif (matched.length > selected.length) {\n  napomenaParts.push('ograniceno na ' + maxPerEmail + ' od ' + matched.length + ' kandidata');\n}\nif (!shouldSendEmail) {\n  napomenaParts.push('0 novih oglasa, mail nije poslan');\n}\nif (feedErrors.length) {\n  napomenaParts.push('greske izvora: ' + feedErrors.join('; '));\n}\n\nconst runLog = {\n  run_id: runId,\n  datum_vrijeme: nowStamp,\n  dohvaceno: allJobs.length,\n  kandidata: matched.length,\n  novih_poslano: selected.length,\n  greske_izvora: feedErrors.length,\n  napomena: napomenaParts.join(' | ') || 'OK',\n};\n\nreturn [{\n  json: {\n    notify_email: notifyEmail,\n    should_send_email: shouldSendEmail,\n    email_subject: emailSubject,\n    email_body: emailBody,\n    new_jobs: selected,\n    run_log: runLog,\n  },\n}];\n"
+      },
+      "id": "wf5-filter-score",
+      "name": "Filtriraj i ocijeni oglase",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_log.run_id }}",
+            "datum_vrijeme": "={{ $json.run_log.datum_vrijeme }}",
+            "dohvaceno": "={{ $json.run_log.dohvaceno }}",
+            "kandidata": "={{ $json.run_log.kandidata }}",
+            "novih_poslano": "={{ $json.run_log.novih_poslano }}",
+            "greske_izvora": "={{ $json.run_log.greske_izvora }}",
+            "napomena": "={{ $json.run_log.napomena }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "datum_vrijeme",
+              "displayName": "datum_vrijeme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dohvaceno",
+              "displayName": "dohvaceno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kandidata",
+              "displayName": "kandidata",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "novih_poslano",
+              "displayName": "novih_poslano",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "greske_izvora",
+              "displayName": "greske_izvora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "napomena",
+              "displayName": "napomena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "wf5-log-run",
+      "name": "Upisi pokretanje",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        820,
+        -140
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-new",
+              "leftValue": "={{ $json.should_send_email }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf5-if-new",
+      "name": "Ima novih oglasa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Postavke').first().json.notify_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf5-send-digest",
+      "name": "Posalji pregled Silviju",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        40
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const jobs = $input.first().json.new_jobs || [];\nreturn jobs.map((j) => ({ json: j }));"
+      },
+      "id": "wf5-unpack-jobs",
+      "name": "Raspakiraj nove oglase",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "job_key": "={{ $json.job_key }}",
+            "datum_pronalaska": "={{ $json.datum_pronalaska }}",
+            "izvor": "={{ $json.izvor }}",
+            "tvrtka": "={{ $json.tvrtka }}",
+            "pozicija": "={{ $json.pozicija }}",
+            "lokacija": "={{ $json.lokacija }}",
+            "placa": "={{ $json.placa }}",
+            "kategorija": "={{ $json.kategorija }}",
+            "ocjena": "={{ $json.ocjena }}",
+            "razlog": "={{ $json.razlog }}",
+            "url": "={{ $json.url }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "job_key",
+              "displayName": "job_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "datum_pronalaska",
+              "displayName": "datum_pronalaska",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "izvor",
+              "displayName": "izvor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tvrtka",
+              "displayName": "tvrtka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pozicija",
+              "displayName": "pozicija",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "lokacija",
+              "displayName": "lokacija",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "placa",
+              "displayName": "placa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kategorija",
+              "displayName": "kategorija",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ocjena",
+              "displayName": "ocjena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "razlog",
+              "displayName": "razlog",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "wf5-write-jobs",
+      "name": "Upisi nove oglase",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        260
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Okidaci i raspored\\n- **Radnim danom 07:30** (`30 7 * * 1-5`, Europe/Zagreb).\\n- **Rucno: provjeri oglase** za brzi test.\\n- Workflow se uvozi neaktivan (`active: false`).\\n- 100% deterministicki, 0 AI tokena.",
+        "height": 210,
+        "width": 320,
+        "color": 4
+      },
+      "id": "wf5-note-triggers",
+      "name": "Biljeska: okidaci",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -980,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Kriteriji i sigurnost\\n- Ciljevi: AI deployment, automatizacija, AI evaluacija, implementacija, onboarding, Customer Success (CSM, account management).\\n- Iskljuceno: Automattic, frontline customer support, lokacije izvan HR/EU/EMEA/Worldwide, navedena placa ispod 2.200 EUR neto (3.300 EUR bruto/mj ili 39.600 EUR bruto/god).\\n- Max 8 linkova po mailu; 0 novih = 0 mailova.\\n- Mail ide iskljucivo vlasniku (owner@example.com). Nikad ne salje prijave poslodavcima.",
+        "height": 250,
+        "width": 440,
+        "color": 5
+      },
+      "id": "wf5-note-rules",
+      "name": "Biljeska: kriteriji i sigurnost",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -340
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Radnim danom 07:30": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rucno: provjeri oglase": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postavke": {
+      "main": [
+        [
+          {
+            "node": "Procitaj vidjene oglase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj vidjene oglase": {
+      "main": [
+        [
+          {
+            "node": "Dohvati Remotive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dohvati Remotive": {
+      "main": [
+        [
+          {
+            "node": "Dohvati Jobicy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dohvati Jobicy": {
+      "main": [
+        [
+          {
+            "node": "Dohvati Himalayas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dohvati Himalayas": {
+      "main": [
+        [
+          {
+            "node": "Filtriraj i ocijeni oglase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtriraj i ocijeni oglase": {
+      "main": [
+        [
+          {
+            "node": "Upisi pokretanje",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ima novih oglasa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ima novih oglasa?": {
+      "main": [
+        [
+          {
+            "node": "Posalji pregled Silviju",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Raspakiraj nove oglase",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Raspakiraj nove oglase": {
+      "main": [
+        [
+          {
+            "node": "Upisi nove oglase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

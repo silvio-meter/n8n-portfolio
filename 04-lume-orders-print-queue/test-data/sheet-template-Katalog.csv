@@ -1,0 +1,7 @@
+sku,naziv,kategorija,cijena_eur,vrijeme_ispisa_min,filament_g,zahtijeva_nacrt,aktivan,napomena
+LUME-VRATA-STD,Plocica za vrata (standard),vrata,15,95,42,DA,DA,Personalizirani 3D natpis za ulazna vrata
+LUME-STOL-STD,Plocica za stol (uredska),stol,12,75,35,DA,DA,Stolni natpis s imenom ili funkcijom
+LUME-APT-SET,Apartman set (5 oznaka),apartman,55,310,150,DA,DA,"Komplet oznaka za apartman (ulaz, kupaonica, WiFi, kljuc, kucni red)"
+LUME-OVCICA,Lume Ovcica (poklon),poklon,18,120,58,DA,DA,Dekorativna 3D figurica s posvetom
+LUME-PRIVJESAK,Personalizirani 3D privjesak,poklon,7,35,14,NE,DA,Privjesak s imenom ili inicijalima
+LUME-KUCNI-BROJ,Kucni broj 3D (PETG),eksterijer,24,160,85,DA,DA,Vanjska oznaka otporna na vremenske uvjete

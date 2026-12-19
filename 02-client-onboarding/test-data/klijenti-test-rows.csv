@@ -1,0 +1,2 @@
+client_id,lead_id,ime,email,telefon,usluga,jezik,pocetak,folder_link,zadaci_ukupno,zadaci_gotovo,zadaci_kasne,zadnji_kontakt,provjera_7,provjera_30,health_score,health_status,status,zadnji_alarm,zadnja_provjera,biljeska
+K-TEST-QUIET,L-TEST-QUIET,Test Tihi Klijent,test.tihi@example.hr,,web stranica,hr,2026-11-01,,2,0,0,2026-11-05,NACRT 2026-11-08,,100,ZDRAV,AKTIVAN,,,TESTNI RED

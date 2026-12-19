@@ -1,0 +1,2 @@
+lead_id,email,ime,telefon,poruka,povijest_poruka,izvor,kanal,jezik,vrsta_usluge,hitnost,budzet_naznaka,sazetak,ai_status,status,broj_upita,prvi_upit,zadnji_upit,napomena
+L-20261208-AB12,marija.horvat@example.hr,Marija Horvat,+385 91 555 0101,"Trebamo novu web stranicu s kontakt formom i galerijom radova.",,https://logosom.hr/kontakt,webhook,hr,web stranica,niska,do 800 EUR,"Obrt za čišćenje u Osijeku traži novu web stranicu s galerijom, proračun do 800 EUR.",ok,NOVI,1,2026-12-08T09:15:00+01:00,2026-12-08T09:15:00+01:00,"PRIMJER REDA, obrisati"
