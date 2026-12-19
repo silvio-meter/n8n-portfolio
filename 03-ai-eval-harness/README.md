@@ -6,6 +6,8 @@ I built it because "which model is better for this task?" is a question small bu
 
 ![status](https://img.shields.io/badge/n8n-2.x-orange) ![nodes](https://img.shields.io/badge/nodes-29-blue)
 
+![Workflow architecture: 03. AI eval harness (LLM-as-a-Judge)](../docs/screenshots/03-ai-eval-harness.png)
+
 ## What it does
 
 1. **Reads the test set** from the `Slucajevi` tab (one row per case: prompt, reference expectation, optional rules) and the **rubric** from the `Rubrika` tab (criterion, weight, description). No cases or rubric are hard-coded in the workflow.

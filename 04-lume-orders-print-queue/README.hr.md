@@ -2,6 +2,8 @@
 
 Potpuno deterministički n8n workflow (0 AI tokena) za obradu personaliziranih Lume 3D narudžbi i vođenje reda za ispis.
 
+![Arhitektura workflowa: 04. 3D ispis: narudžbe i red za ispis](../docs/screenshots/04-lume-orders-print-queue.png)
+
 ## Što workflow radi
 
 Workflow ima dvije grane upravljane iz jednog čvora `Postavke`:

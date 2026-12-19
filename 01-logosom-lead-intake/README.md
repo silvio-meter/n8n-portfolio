@@ -6,6 +6,8 @@ A small business loses leads in two ways: slow replies and messy inboxes. This w
 
 Built for LOGOSOM (a sole proprietorship in Osijek, Croatia: websites, automation, maintenance), but the pattern fits any service business.
 
+![Workflow architecture: 01. Lead intake and qualification](../docs/screenshots/01-logosom-lead-intake.png)
+
 ## What it does
 
 | Step | Result |

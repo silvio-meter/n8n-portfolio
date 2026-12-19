@@ -4,6 +4,8 @@ Workflow 2 of 5 in a portfolio of production-style n8n automations. It is a Cust
 
 Workflow 1 ([lead intake](../01-logosom-lead-intake/)) fills the `Leads` tab. When the owner changes a lead's status to `KLIJENT`, this workflow takes over. **Nothing is ever sent to a client automatically.** Welcome and check-in emails are Gmail drafts the owner reviews and sends himself. The only emails n8n sends go to the owner's own address.
 
+![Workflow architecture: 02. Client onboarding](../docs/screenshots/02-client-onboarding.png)
+
 ## What it does
 
 | Step | Result |

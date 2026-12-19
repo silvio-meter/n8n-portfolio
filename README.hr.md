@@ -16,6 +16,23 @@ English version: [README.md](README.md)
 
 Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) i koriste ga svih pet workflowa.
 
+## Pregled workflowa
+
+### [01. Prijem i kvalifikacija upita](01-logosom-lead-intake/)
+![01. Prijem i kvalifikacija upita](docs/screenshots/01-logosom-lead-intake.png)
+
+### [02. Onboarding klijenata](02-client-onboarding/)
+![02. Onboarding klijenata](docs/screenshots/02-client-onboarding.png)
+
+### [03. AI eval harness (LLM-as-a-Judge)](03-ai-eval-harness/)
+![03. AI eval harness (LLM-as-a-Judge)](docs/screenshots/03-ai-eval-harness.png)
+
+### [04. 3D ispis: narudžbe i red za ispis](04-lume-orders-print-queue/)
+![04. 3D ispis: narudžbe i red za ispis](docs/screenshots/04-lume-orders-print-queue.png)
+
+### [05. Radar oglasa za posao](05-job-ad-radar/)
+![05. Radar oglasa za posao](docs/screenshots/05-job-ad-radar.png)
+
 ## Inženjerski standardi
 
 - **Deterministička validacija**: ulazni podaci provjeravaju se u kodu prije bilo kakvog upisa ili slanja.

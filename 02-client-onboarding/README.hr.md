@@ -2,6 +2,8 @@
 
 Workflow 2 od 5. Kad lead u tabu `Leads` prebaciš na status `KLIJENT`, workflow u roku 15 minuta: napravi red u tabu `Klijenti`, zadatke u tabu `Zadaci`, Drive mapu, **nacrt** dobrodošlice u Gmailu i javi ti mailom. Svaki dan u 08:00 računa "zdravlje" klijenta, radi nacrt provjere nakon 7 i 30 dana i javlja ti ako klijent utihne. **Klijentu se ništa ne šalje bez tebe**: sve su nacrti, a mailovi idu samo tebi.
 
+![Arhitektura workflowa: 02. Onboarding klijenata](../docs/screenshots/02-client-onboarding.png)
+
 ## Već napravljeno
 
 - U tablici `LOGOSOM leads` dodani su tabovi `Klijenti` i `Zadaci` sa zaglavljima.

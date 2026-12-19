@@ -2,6 +2,8 @@
 
 Workflow 1 od 5. Upit s weba stiže na webhook, provjeri se spam, AI ga razvrsta, upiše se u Google tablicu (jedan red po emailu), u Gmailu nastane NACRT odgovora i dobiješ obavijest mailom. **Ništa se ne šalje klijentu bez tebe**: nacrt pregledaš i pošalješ sam.
 
+![Arhitektura workflowa: 01. Prijem i kvalifikacija upita](../docs/screenshots/01-logosom-lead-intake.png)
+
 ## Što trebaš napraviti (oko 20 minuta)
 
 **Već napravljeno:**

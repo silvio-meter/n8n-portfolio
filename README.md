@@ -16,6 +16,23 @@ Hrvatska verzija: [README.hr.md](README.hr.md)
 
 The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) and is used by all five workflows.
 
+## Workflow Previews
+
+### [01. Lead intake and qualification](01-logosom-lead-intake/)
+![01. Lead intake and qualification](docs/screenshots/01-logosom-lead-intake.png)
+
+### [02. Client onboarding](02-client-onboarding/)
+![02. Client onboarding](docs/screenshots/02-client-onboarding.png)
+
+### [03. AI eval harness (LLM-as-a-Judge)](03-ai-eval-harness/)
+![03. AI eval harness (LLM-as-a-Judge)](docs/screenshots/03-ai-eval-harness.png)
+
+### [04. 3D print orders and print queue](04-lume-orders-print-queue/)
+![04. 3D print orders and print queue](docs/screenshots/04-lume-orders-print-queue.png)
+
+### [05. Job-ad radar](05-job-ad-radar/)
+![05. Job-ad radar](docs/screenshots/05-job-ad-radar.png)
+
 ## Engineering standards
 
 - **Deterministic validation**: inputs are checked in code before anything is written or sent.

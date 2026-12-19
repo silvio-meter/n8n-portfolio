@@ -2,6 +2,8 @@
 
 Automated, 100% deterministic remote job-ad radar built in n8n (0 AI tokens). On weekday mornings (07:30 Europe/Zagreb) or on manual run, it polls three public keyless remote job APIs, filters roles against strict criteria, deduplicates against Google Sheets, and emails a concise digest of up to 8 verified links to the owner.
 
+![Workflow architecture: 05. Job-ad radar](../docs/screenshots/05-job-ad-radar.png)
+
 ## Live Data Sources (Keyless, Verified HTTP 200)
 1. **Remotive** (`https://remotive.com/api/remote-jobs?limit=50`)
 2. **Jobicy** (`https://jobicy.com/api/v2/remote-jobs?count=50`)

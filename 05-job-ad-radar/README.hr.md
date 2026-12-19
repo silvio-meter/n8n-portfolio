@@ -2,6 +2,8 @@
 
 Automatizirani, 100% deterministicki radar remote oglasa za posao u n8n-u (0 AI tokena). Radnim danom u 07:30 (Europe/Zagreb) ili rucnim pokretanjem dohvaca oglase iz tri javna API izvora bez API kljuca, filtrira ih po strogim kriterijima, uklanja duplikate prema Google tablici i salje vlasniku pregled s najvise 8 provjerenih linkova.
 
+![Arhitektura workflowa: 05. Radar oglasa za posao](../docs/screenshots/05-job-ad-radar.png)
+
 ## Javni izvori (bez API kljuca, provjeren HTTP 200)
 1. **Remotive** (`https://remotive.com/api/remote-jobs?limit=50`)
 2. **Jobicy** (`https://jobicy.com/api/v2/remote-jobs?count=50`)

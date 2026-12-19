@@ -1,5 +1,7 @@
 # AI eval: kratki vodič (HR)
 
+![Arhitektura workflowa: 03. AI eval harness (LLM-as-a-Judge)](../docs/screenshots/03-ai-eval-harness.png)
+
 ## Što radi
 Ovaj tijek rada uzima testna pitanja iz Google Sheeta, šalje ih na tri AI modela, a četvrti model (sudac) ocjenjuje svaki odgovor po rubrici. Uz to kod provjerava jednostavna pravila (obavezne riječi, zabranjene riječi, duljina, valjan JSON). Rezultati idu u Sheet, a sažetak s rang listom modela stiže e-poštom samo tebi. Ništa se ne šalje nikome drugome.
 

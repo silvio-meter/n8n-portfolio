@@ -2,6 +2,8 @@
 
 A 100% deterministic, zero-token-cost n8n workflow for managing custom 3D-printed product orders (Lume, Osijek) and prioritizing the 3D print queue.
 
+![Workflow architecture: 04. 3D print orders and print queue](../docs/screenshots/04-lume-orders-print-queue.png)
+
 ## What it does
 
 The workflow has two branches controlled from a single `Postavke` (Settings) node:
