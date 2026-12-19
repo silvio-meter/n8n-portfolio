@@ -1,7 +1,5 @@
-id_posla,ime_klijenta,email,datum_usluge,usluga,status,opt_out,token,check_sent_at,reminder_sent,reminder_sent_at,ocjena,rated_at,komentar_klijenta,napomena
-R-101,Ana Horvat,ana.horvat@example.com,2026-12-17,Veliki servis vozila,pending,NE,,,,,,,,PRIMJER: podobno za slanje
-R-102,Marko Kovačević,marko.kovacevic@example.com,2026-12-14,Zamjena kočnica,check_sent,NE,tok_9a8b7c6d,2026-12-15 10:00:00,NE,,,,,PRIMJER: za jednokratni podsjetnik nakon 3 dana
-R-103,Ivana Petrović,ivana.petrovic@example.com,2026-12-12,Dijagnostika klime,happy_sent_google_link,NE,tok_1f2e3d4c,2026-12-13 10:00:00,NE,,5,2026-12-13 11:24:00,,PRIMJER: sretan put (4-5)
-R-104,Petar Babić,petar.babic@example.com,2026-12-11,Zamjena guma,unhappy_owner_alerted,NE,tok_5a6b7c8d,2026-12-12 10:00:00,NE,,2,2026-12-12 14:05:00,Čekao sam 40 minuta dulje od dogovora.,PRIMJER: zaštita od loše ocjene + Gmail nacrt
-R-105,Luka Novak,nije-email,2026-12-17,Redovni servis,pending,NE,,,,,,,,PRIMJER: neispravan email -> dojava vlasniku
-R-106,Maja Kovač,maja.kovac@example.com,2026-12-17,Poliranje farova,pending,DA,,,,,,,,PRIMJER: opt_out = DA -> preskače se
+id_posla,ime_klijenta,email,usluga,datum_zavrsetka,status,opt_out,token,invite_sent_at,reminder_sent,reminder_sent_at,privatni_komentar,feedback_received_at,owner_alerted,opt_out_at
+JOB-1001,Ivan Horvat,ivan.horvat@example.com,Redovni servis i izmjena ulja,2026-12-17,completed,NE,,,,,,,,
+JOB-1002,Maja Kovacic,maja.kovacic@example.com,Ugradnja PVC prozora,2026-12-14,invite_sent,NE,a1b2c3d4e5f60718,2026-12-15T09:00:00.000Z,NE,,,,,
+JOB-1003,Marko Babic,marko.babic@example.com,Servis klima uredaja,2026-12-12,direct_feedback_received,NE,9988776655443322,2026-12-13T09:00:00.000Z,NE,,Kasnjenje termina 20 minuta,2026-12-14T10:15:00.000Z,DA,
+JOB-1004,Ana Novak,ana.novak@example.com,Popravak elektroinstalacija,2026-12-11,opted_out,DA,1122334455667788,2026-12-12T09:00:00.000Z,NE,,,,,2026-12-12T11:30:00.000Z

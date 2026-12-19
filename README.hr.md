@@ -22,7 +22,7 @@ English version: [README.md](README.md)
 | 07 | [B2B obogaćivanje leadova u CRM-u, ICP ocjena i usmjeravanje](07-b2b-crm-lead-enrichment/) | Prodaja troši vrijeme na loše leadove i ručno dopunjuje CRM | Webhook, honeypot, bez duplikata po ključu, signali s weba firme, AI ICP ocjena sa strogim JSON-om i pravilima, upsert u HubSpot, zapis u Google Sheets, usmjeravanje po razini | Rezervna logika bez AI-ja, Slack brif i samo Gmail nacrti, ništa se ne šalje leadovima |
 | 08 | [Od sastanka do zadataka i follow-upa klijentu](08-meeting-to-action-followup/) | Odluke i zadaci sa sastanaka se gube | Prijem transkripta, bez duplikata po ključu, AI izdvajanje sa strogim JSON-om, Notion stranice i zadaci, zapis u Google Sheets, Slack sažetak s eskalacijom rizika | Rezervna logika bez AI-ja, follow-up klijentima samo kao Gmail nacrti |
 | 09 | [Praćenje poslanih ponuda i automatski podsjetnici](09-quote-followup-pipeline/) | Poslane ponude se zaborave i nitko se ne javi klijentu | Prijem preko webhooka i Gmail oznake, bez duplikata, provjera odgovora svaka 2 sata, podsjetnici za Dan 3, 7 i 14, dojava za vrijedne ponude, praćenje godišnjih obnova, jutarnji pregled vlasniku (38 čvorova) | Bez AI troška, podsjetnici samo kao Gmail nacrti |
-| 10 | [Google recenzije uz zaštitu od loših ocjena](10-google-reviews-shield/) | Zadovoljni kupci rijetko ostave recenziju, a nezadovoljni odu javno | Dnevni raspored i webhook za završene poslove, zaštita od duplikata 90 dana, provjera odjave, ocjena zadovoljstva u 1 klik, 4 i 5 zvjezdica na Google, 1 do 3 na privatni obrazac uz dojavu vlasniku, jedan podsjetnik, tjedni sažetak (46 čvorova) | Bez AI troška, isprike samo kao Gmail nacrti |
+| 10 | [Google recenzije i izravna poruka vlasniku](10-google-reviews-shield/) | Uslužne firme teško prikupljaju iskrene Google recenzije redovito i propuštaju izravne povratne informacije | Dnevni raspored i webhook za završene poslove, zaštita od duplikata 90 dana, besplatna odjava (ZEK čl. 50.), jednak poziv na Google recenziju (bez filtriranja ocjena), odvojena opcija za izravnu poruku vlasniku uz dojavu i Gmail nacrt odgovora, jedan podsjetnik, tjedni sažetak (46 čvorova) | Usklađeno s Google Maps UGC pravilima, ZZP-om, ZEK-om i GDPR-om, bez AI troška |
 
 Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) i može se povezati sa svakim workflowom.
 
@@ -55,8 +55,8 @@ Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workfl
 ### [09. Praćenje poslanih ponuda i automatski podsjetnici](09-quote-followup-pipeline/)
 ![09. Praćenje poslanih ponuda i automatski podsjetnici](docs/screenshots/09-quote-followup-pipeline.png)
 
-### [10. Google recenzije uz zaštitu od loših ocjena](10-google-reviews-shield/)
-![10. Google recenzije uz zaštitu od loših ocjena](docs/screenshots/10-google-reviews-shield.png)
+### [10. Google recenzije i izravna poruka vlasniku](10-google-reviews-shield/)
+![10. Google recenzije i izravna poruka vlasniku](docs/screenshots/10-google-reviews-shield.png)
 
 ## Inženjerski standardi
 

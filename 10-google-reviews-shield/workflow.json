@@ -1,78 +1,86 @@
 {
-  "name": "Google Reviews + Negative Feedback Shield (04)",
+  "name": "Google Reviews + Direct Owner Feedback (10)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID"
+  },
   "nodes": [
     {
-      "id": "sticky-1",
-      "name": "Sticky: Step 1 Check",
+      "id": "st1",
+      "name": "Sticky: Step 1 Invite & Intake",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -20,
+        0,
         10
       ],
       "parameters": {
-        "width": 1560,
-        "height": 140,
+        "width": 640,
+        "height": 130,
         "color": 4,
-        "content": "## 1. Provjera podobnosti, 90d deduplikacija i 1-klik upitnik zadovoljstva\n- Svaki dan u 10:00 (ili novi posao preko webhooka) provjerava završene usluge (1 do 3 dana).\n- Nikada ne pita istog klijenta dvaput unutar 90 dana i poštuje odjavu (opt_out).\n- Šalje kratki email s 1-klik ocjenom (1 do 5 zvjezdica) BEZ javnog Google linka."
+        "content": "## 1. Daily Invite (10:00) & Job Intake\n- 90-day deduplication & opt-out check (ZEK cl. 50)\n- Equal, direct Google Review link for every client (NO review gating)\n- Separate optional direct feedback link + 1-click free opt-out"
       }
     },
     {
-      "id": "sticky-2",
-      "name": "Sticky: Step 2 Shield",
+      "id": "st2",
+      "name": "Sticky: Step 2 Feedback Form & Opt-Out",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -20,
-        495
+        0,
+        520
       ],
       "parameters": {
-        "width": 2060,
-        "height": 135,
+        "width": 640,
+        "height": 130,
         "color": 5,
-        "content": "## 2. Filter zadovoljstva: Sretan put (4-5) ili Zaštita od loših ocjena (1-3)\n- Ocjena 4 ili 5: zahvalna stranica s izravnim gumbom za Google recenziju i zapis u tablicu (happy_sent_google_link).\n- Ocjena 1, 2 ili 3: privatni obrazac za komentar (BEZ Google linka), hitna dojava vlasniku (Email + opcijski Slack/WhatsApp webhook) i pripremljen Gmail nacrt isprike (nikad se ne šalje automatski)."
+        "content": "## 2. Optional Direct Feedback Form & 1-Click Opt-Out\n- GET /webhook/direct-feedback renders optional private form to owner\n- GET /webhook/review-optout marks opt_out = DA immediately"
       }
     },
     {
-      "id": "sticky-3",
-      "name": "Sticky: Private Comment",
+      "id": "st3",
+      "name": "Sticky: Step 3 Direct Feedback Processing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
-        1085
+        0,
+        1030
       ],
       "parameters": {
-        "width": 560,
+        "width": 640,
         "height": 130,
         "color": 3,
-        "content": "## Privatni komentar klijenta\n- Kada nezadovoljan klijent pošalje komentar iz obrasca, sprema se u Google tablicu i odmah prosljeđuje vlasniku na email."
+        "content": "## 3. Direct Feedback Processing (Human-in-the-Loop)\n- Logs comment to Google Sheets (status = direct_feedback_received)\n- Sends urgent alert to owner (Email + optional Slack/WA webhook)\n- Creates Gmail Draft reply (never auto-sends)"
       }
     },
     {
-      "id": "sticky-4",
-      "name": "Sticky: Step 3 Reminders",
+      "id": "st4",
+      "name": "Sticky: Step 4 Reminder & Weekly Summary",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -20,
-        1230
+        0,
+        1410
       ],
       "parameters": {
-        "width": 1120,
-        "height": 115,
-        "color": 6,
-        "content": "## 3. Jednokratni podsjetnik nakon 3 dana i tjedni sažetak\n- U 11:00 šalje nježan podsjetnik samo jednom ako klijent nije kliknuo u 3 dana (nikad spam).\n- Svakog ponedjeljka u 08:30 šalje tjedni izvještaj vlasniku i upisuje ga u karticu Tjedni_Sazetak."
+        "width": 640,
+        "height": 130,
+        "color": 1,
+        "content": "## 4. Gentle 3-Day Reminder (1x) & Weekly Summary\n- Daily 11:00: max 1 reminder per pre-approved template (skips opt-outs)\n- Monday 08:30: weekly metrics email + log to Tjedni_Sazetak sheet"
       }
     },
     {
-      "id": "a1-schedule",
+      "id": "a1-sched",
       "name": "Schedule: Daily 10:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
-        240
+        220
       ],
       "parameters": {
         "rule": {
@@ -92,7 +100,7 @@
       "typeVersion": 3.4,
       "position": [
         220,
-        240
+        220
       ],
       "parameters": {
         "assignments": {
@@ -150,13 +158,13 @@
       }
     },
     {
-      "id": "a3-read-sheet",
+      "id": "a3-read",
       "name": "Read Jobs Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         440,
-        240
+        220
       ],
       "parameters": {
         "operation": "read",
@@ -185,20 +193,20 @@
       "typeVersion": 2,
       "position": [
         660,
-        240
+        220
       ],
       "parameters": {
-        "jsCode": "// Filter eligible completed jobs, enforce 90-day deduplication & opt-out, build 1-click rating links\nconst cfg = $('Settings').first().json;\nconst rows = $input.all().map((item, idx) => ({ ...item.json, _rowIndex: idx + 2 }));\n\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst todayMid = new Date(tzNow.getFullYear(), tzNow.getMonth(), tzNow.getDate());\n\nconst minDays = Number(cfg.window_days_min ?? 1);\nconst maxDays = Number(cfg.window_days_max ?? 3);\nconst dedupDays = Number(cfg.dedup_days ?? 90);\nconst webhookBase = String(cfg.webhook_base_url || 'https://n8n.example.com').replace(/\\/$/, '');\nconst businessName = String(cfg.business_name || 'Vas Obrt');\n\nfunction parseYmd(val) {\n  if (!val) return null;\n  const m = String(val).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!m) return null;\n  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));\n}\n\nfunction diffDays(d) {\n  return Math.floor((todayMid.getTime() - d.getTime()) / 86400000);\n}\n\nfunction makeToken(jobId, email) {\n  const raw = jobId + ':' + email.toLowerCase() + ':' + (cfg.token_salt || 'review-shield-salt');\n  let h = 2166136261;\n  for (let i = 0; i < raw.length; i++) {\n    h ^= raw.charCodeAt(i);\n    h = Math.imul(h, 16777619);\n  }\n  return 'tok_' + (h >>> 0).toString(16).padStart(8, '0');\n}\n\n// 1) Build 90-day deduplication set and opt-out set by normalized email\nconst recentEmails = new Set();\nconst optedOutEmails = new Set();\n\nfor (const r of rows) {\n  const em = String(r.email || '').trim().toLowerCase();\n  if (!em) continue;\n  const opt = String(r.opt_out || '').trim().toUpperCase();\n  if (opt === 'DA' || opt === 'YES' || opt === 'TRUE' || opt === '1') {\n    optedOutEmails.add(em);\n  }\n  const sentAt = parseYmd(r.check_sent_at || r.vrijeme_slanja);\n  if (sentAt && diffDays(sentAt) >= 0 && diffDays(sentAt) < dedupDays) {\n    recentEmails.add(em);\n  }\n}\n\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;\nconst results = [];\n\nfor (const r of rows) {\n  const status = String(r.status || '').trim().toLowerCase();\n  if (status && status !== 'pending') continue;\n\n  const svcDate = parseYmd(r.datum_usluge);\n  if (!svcDate) continue;\n  const age = diffDays(svcDate);\n  if (age < minDays || age > maxDays) continue;\n\n  const jobId = String(r.id_posla || '').trim();\n  const clientName = String(r.ime_klijenta || 'Klijent').trim();\n  const service = String(r.usluga || 'usluga').trim();\n  const email = String(r.email || '').trim().toLowerCase();\n  const opt = String(r.opt_out || '').trim().toUpperCase();\n\n  if (opt === 'DA' || opt === 'YES' || opt === 'TRUE' || opt === '1' || optedOutEmails.has(email)) {\n    continue;\n  }\n\n  const validEmail = emailRe.test(email);\n  if (validEmail && recentEmails.has(email)) {\n    continue;\n  }\n\n  const token = makeToken(jobId, email || 'invalid');\n  const rateUrl = (stars) =>\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&rating=' + stars;\n  const optOutUrl =\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&action=optout';\n\n  const htmlBody = [\n    '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1e293b;line-height:1.5;\">',\n    '<p>Poštovani ' + clientName + ',</p>',\n    '<p>Hvala Vam na ukazanom povjerenju za uslugu: <strong>' + service + '</strong> (' + String(r.datum_usluge || '') + ').</p>',\n    '<p>Kako biste ocijenili svoje iskustvo s nama? Dovoljan je jedan klik:</p>',\n    '<div style=\"margin:22px 0;text-align:center;\">',\n    [1, 2, 3, 4, 5].map((n) => {\n      const bg = n >= 4 ? '#16a34a' : (n === 3 ? '#f59e0b' : '#dc2626');\n      return '<a href=\"' + rateUrl(n) + '\" style=\"display:inline-block;margin:4px;padding:11px 16px;background:' + bg + ';color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;\">' + n + ' &#9733;</a>';\n    }).join(''),\n    '</div>',\n    '<p style=\"font-size:13px;color:#475569;\">Vaš odgovor pomaže nam da budemo još bolji.</p>',\n    '<p>Srdačan pozdrav,<br/><strong>' + businessName + '</strong></p>',\n    '<p style=\"font-size:11px;color:#94a3b8;margin-top:24px;\">Ako ne želite primati ovakve poruke, možete se odjaviti <a href=\"' + optOutUrl + '\" style=\"color:#64748b;\">ovdje</a>.</p>',\n    '</div>'\n  ].join('');\n\n  if (validEmail) {\n    recentEmails.add(email);\n  }\n\n  results.push({\n    json: {\n      id_posla: jobId,\n      ime_klijenta: clientName,\n      email,\n      datum_usluge: String(r.datum_usluge || ''),\n      usluga: service,\n      kontakt_valjan: validEmail,\n      token,\n      sent_at_zagreb: tzNow.toISOString().slice(0, 19).replace('T', ' '),\n      email_subject: businessName + ': Kako ste zadovoljni uslugom (' + service + ')?',\n      email_html: htmlBody,\n      owner_email: cfg.owner_email\n    }\n  });\n}\n\nreturn results;\n"
+        "jsCode": "const settings = $('Settings').first().json;\nconst rows = $input.all().map(i => i.json);\n\nconst now = new Date();\nconst msDay = 86400000;\nconst minDays = Number(settings.window_days_min || 1);\nconst maxDays = Number(settings.window_days_max || 3);\nconst dedupDays = Number(settings.dedup_days || 90);\nconst baseUrl = String(settings.webhook_base_url || 'https://n8n.example.com').replace(/\\/+$/, '');\nconst googleUrl = String(settings.google_review_url || 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review');\nconst biz = String(settings.business_name || 'Vas Obrt');\nconst salt = String(settings.token_salt || 'change-me-in-env');\n\nfunction simpleHash(str) {\n  let h = 2166136261;\n  for (let i = 0; i < str.length; i++) {\n    h ^= str.charCodeAt(i);\n    h = Math.imul(h, 16777619);\n  }\n  return (h >>> 0).toString(16).padStart(8, '0');\n}\n\nfunction makeToken(idPosla, email) {\n  const raw = salt + '|' + idPosla + '|' + email.toLowerCase();\n  return simpleHash(raw) + simpleHash(raw.split('').reverse().join(''));\n}\n\nconst recentSentEmails = new Set();\nconst optedOutEmails = new Set();\nfor (const r of rows) {\n  const em = String(r.email || '').trim().toLowerCase();\n  if (!em) continue;\n  if (String(r.opt_out || '').trim().toUpperCase() === 'DA') {\n    optedOutEmails.add(em);\n  }\n  const sentAt = r.invite_sent_at ? new Date(r.invite_sent_at) : null;\n  if (sentAt && !isNaN(sentAt.getTime()) && (now - sentAt) / msDay <= dedupDays) {\n    recentSentEmails.add(em);\n  }\n}\n\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;\nconst zagrebNow = now.toISOString();\nconst out = [];\n\nfor (const r of rows) {\n  const status = String(r.status || '').trim().toLowerCase();\n  if (status && status !== 'pending' && status !== 'completed' && status !== 'novi') continue;\n\n  const doneDate = r.datum_zavrsetka ? new Date(r.datum_zavrsetka) : null;\n  if (!doneDate || isNaN(doneDate.getTime())) continue;\n\n  const ageDays = (now - doneDate) / msDay;\n  if (ageDays < minDays || ageDays > maxDays) continue;\n\n  const email = String(r.email || '').trim().toLowerCase();\n  if (optedOutEmails.has(email) || recentSentEmails.has(email)) continue;\n\n  const idPosla = String(r.id_posla || ('JOB-' + Date.now()));\n  const ime = String(r.ime_klijenta || 'Postovani');\n  const usluga = String(r.usluga || 'obavljenu uslugu');\n  const isValid = emailRe.test(email);\n  const token = makeToken(idPosla, email || idPosla);\n\n  const feedbackUrl = baseUrl + '/webhook/direct-feedback?token=' + encodeURIComponent(token);\n  const optOutUrl = baseUrl + '/webhook/review-optout?token=' + encodeURIComponent(token);\n\n  const subject = 'Hvala na povjerenju, ' + ime + ' (' + biz + ')';\n  const html = [\n    '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2937;line-height:1.6;\">',\n    '<p>Pozdrav ' + ime + ',</p>',\n    '<p>hvala Vam sto ste odabrali <strong>' + biz + '</strong> za uslugu: <strong>' + usluga + '</strong>.</p>',\n    '<p>Ako imate minutu, puno bi nam znacilo da podijelite svoje iskreno iskustvo na Googleu. Svaka recenzija pomaze drugim klijentima i nama da budemo jos bolji.</p>',\n    '<p style=\"margin:24px 0;\"><a href=\"' + googleUrl + '\" style=\"display:inline-block;background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;\">Ostavite iskrenu Google recenziju</a></p>',\n    '<p style=\"font-size:14px;color:#4b5563;\">Zelite li nam radije poslati izravan komentar, prijedlog ili primjedbu vlasniku osobno? Mozete to uciniti ovdje (opcijski): <a href=\"' + feedbackUrl + '\">Posaljite izravnu poruku vlasniku</a>.</p>',\n    '<p>Srdačan pozdrav,<br>' + biz + '</p>',\n    '<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0;\">',\n    '<p style=\"font-size:12px;color:#6b7280;\">Ovu poruku primate nakon obavljene usluge prema odobrenom predlosku tvrtke ' + biz + '. Ako ne zelite primati ovakve poruke, mozete se besplatno odjaviti jednim klikom: <a href=\"' + optOutUrl + '\">Odjava s buducih poruka</a>.</p>',\n    '</div>'\n  ].join('');\n\n  if (isValid) {\n    recentSentEmails.add(email);\n  }\n\n  out.push({\n    json: {\n      id_posla: idPosla,\n      ime_klijenta: ime,\n      email,\n      usluga,\n      valid_email: isValid,\n      token,\n      sent_at_zagreb: zagrebNow,\n      owner_email: settings.owner_email,\n      business_name: biz,\n      email_subject: subject,\n      email_html: html,\n      invalid_alert_subject: 'Provjera emaila u tablici Recenzije: ' + idPosla,\n      invalid_alert_body: 'Posao ' + idPosla + ' (' + ime + ', ' + usluga + ') ima neispravan ili prazan email (' + (email || 'prazno') + '). Provjerite redak u Google tablici Recenzije.'\n    }\n  });\n}\n\nreturn out;"
       }
     },
     {
-      "id": "a5-if-email",
+      "id": "a5-if",
       "name": "Valid Email?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
         880,
-        240
+        220
       ],
       "parameters": {
         "conditions": {
@@ -209,12 +217,13 @@
           },
           "conditions": [
             {
-              "id": "c-email",
-              "leftValue": "={{ $json.kontakt_valjan }}",
+              "id": "c1",
+              "leftValue": "={{ $json.valid_email }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
-                "operation": "equals"
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -223,13 +232,13 @@
       }
     },
     {
-      "id": "a6-send-check",
-      "name": "Send Satisfaction Check",
+      "id": "a6-send",
+      "name": "Send Review Invite",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         1120,
-        180
+        160
       ],
       "parameters": {
         "sendTo": "={{ $json.email }}",
@@ -246,12 +255,12 @@
     },
     {
       "id": "a7-mark-sent",
-      "name": "Mark Sheet: Check Sent",
+      "name": "Mark Sheet: Invite Sent",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         1360,
-        180
+        160
       ],
       "parameters": {
         "operation": "update",
@@ -269,9 +278,9 @@
           "mappingMode": "defineBelow",
           "value": {
             "id_posla": "={{ $('Filter Eligible & Dedup 90d').item.json.id_posla }}",
-            "status": "check_sent",
+            "status": "invite_sent",
             "token": "={{ $('Filter Eligible & Dedup 90d').item.json.token }}",
-            "check_sent_at": "={{ $('Filter Eligible & Dedup 90d').item.json.sent_at_zagreb }}",
+            "invite_sent_at": "={{ $('Filter Eligible & Dedup 90d').item.json.sent_at_zagreb }}",
             "reminder_sent": "NE"
           },
           "matchingColumns": [
@@ -287,19 +296,19 @@
       }
     },
     {
-      "id": "a8-alert-invalid",
+      "id": "a8-invalid-alert",
       "name": "Alert Owner: Invalid Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         1120,
-        310
+        290
       ],
       "parameters": {
         "sendTo": "={{ $json.owner_email }}",
-        "subject": "=Potrebna provjera emaila za posao {{ $json.id_posla }}",
+        "subject": "={{ $json.invalid_alert_subject }}",
         "emailType": "text",
-        "message": "=Za posao {{ $json.id_posla }} ({{ $json.ime_klijenta }}, usluga: {{ $json.usluga }}) email adresa nedostaje ili nije ispravna: '{{ $json.email }}'. Provjerite redak u Google tablici Recenzije."
+        "message": "={{ $json.invalid_alert_body }}"
       },
       "credentials": {
         "gmailOAuth2": {
@@ -315,7 +324,7 @@
       "typeVersion": 4.5,
       "position": [
         1360,
-        310
+        290
       ],
       "parameters": {
         "operation": "update",
@@ -333,8 +342,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "id_posla": "={{ $('Filter Eligible & Dedup 90d').item.json.id_posla }}",
-            "status": "needs_check",
-            "napomena": "Nedostaje ili nije ispravan email"
+            "status": "needs_check"
           },
           "matchingColumns": [
             "id_posla"
@@ -349,13 +357,13 @@
       }
     },
     {
-      "id": "a10-wh-job",
+      "id": "b1-wh",
       "name": "Webhook: Job Completed",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
         0,
-        385
+        400
       ],
       "webhookId": "review-job-completed",
       "parameters": {
@@ -365,26 +373,26 @@
       }
     },
     {
-      "id": "a11-norm-job",
+      "id": "b2-norm",
       "name": "Normalize Webhook Job",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         220,
-        385
+        400
       ],
       "parameters": {
-        "jsCode": "// Normalize incoming webhook payload for a completed job\nconst body = $input.first().json.body || $input.first().json || {};\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst ymd = tzNow.toISOString().slice(0, 10);\n\nconst jobId = String(body.id_posla || ('R-' + Date.now().toString().slice(-6))).trim();\nconst clientName = String(body.ime_klijenta || '').trim();\nconst email = String(body.email || '').trim().toLowerCase();\nconst service = String(body.usluga || 'Obavljena usluga').trim();\nconst serviceDate = String(body.datum_usluge || ymd).trim();\n\nreturn [{\n  json: {\n    id_posla: jobId,\n    ime_klijenta: clientName || 'Nepoznato',\n    email,\n    datum_usluge: serviceDate,\n    usluga: service,\n    status: 'pending',\n    opt_out: 'NE',\n    token: '',\n    check_sent_at: '',\n    reminder_sent: 'NE',\n    reminder_sent_at: '',\n    ocjena: '',\n    rated_at: '',\n    komentar_klijenta: '',\n    napomena: 'Dodano preko webhooka'\n  }\n}];\n"
+        "jsCode": "const body = $input.first().json.body || $input.first().json || {};\nconst now = new Date();\nconst idPosla = String(body.id_posla || ('JOB-' + now.getTime()));\nconst ime = String(body.ime_klijenta || '').trim() || 'Klijent';\nconst email = String(body.email || '').trim().toLowerCase();\nconst usluga = String(body.usluga || '').trim() || 'Usluga';\nconst datum = String(body.datum_zavrsetka || now.toISOString().slice(0, 10));\n\nreturn [{\n  json: {\n    id_posla: idPosla,\n    ime_klijenta: ime,\n    email,\n    usluga,\n    datum_zavrsetka: datum,\n    status: 'completed',\n    opt_out: 'NE',\n    reminder_sent: 'NE'\n  }\n}];"
       }
     },
     {
-      "id": "a12-append-job",
+      "id": "b3-append",
       "name": "Append Job to Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         440,
-        385
+        400
       ],
       "parameters": {
         "operation": "append",
@@ -399,7 +407,17 @@
           "value": "Recenzije"
         },
         "columns": {
-          "mappingMode": "autoMapInputData"
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $json.id_posla }}",
+            "ime_klijenta": "={{ $json.ime_klijenta }}",
+            "email": "={{ $json.email }}",
+            "usluga": "={{ $json.usluga }}",
+            "datum_zavrsetka": "={{ $json.datum_zavrsetka }}",
+            "status": "={{ $json.status }}",
+            "opt_out": "={{ $json.opt_out }}",
+            "reminder_sent": "={{ $json.reminder_sent }}"
+          }
         }
       },
       "credentials": {
@@ -410,43 +428,46 @@
       }
     },
     {
-      "id": "a13-resp-job",
+      "id": "b4-resp",
       "name": "Respond: Job Queued",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
         660,
-        385
+        400
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, id_posla: $('Normalize Webhook Job').item.json.id_posla, status: 'queued' }) }}"
+        "responseBody": "={{ JSON.stringify({ ok: true, id_posla: $('Normalize Webhook Job').item.json.id_posla, status: 'queued' }) }}",
+        "options": {
+          "responseCode": 200
+        }
       }
     },
     {
-      "id": "b1-wh-rating",
-      "name": "Webhook: Rating Click",
+      "id": "c1-wh",
+      "name": "Webhook: Direct Feedback Form",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
         0,
-        740
+        700
       ],
-      "webhookId": "review-rating",
+      "webhookId": "direct-feedback-form",
       "parameters": {
-        "path": "review-rating",
+        "path": "direct-feedback",
         "httpMethod": "GET",
         "responseMode": "responseNode"
       }
     },
     {
-      "id": "b2-read-rating",
-      "name": "Read Sheet (Rating)",
+      "id": "c2-read",
+      "name": "Read Sheet (Feedback Form)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         220,
-        740
+        700
       ],
       "parameters": {
         "operation": "read",
@@ -469,26 +490,109 @@
       }
     },
     {
-      "id": "b3-validate",
-      "name": "Validate Rating & Build Views",
+      "id": "c3-build",
+      "name": "Build Feedback Form HTML",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         440,
-        740
+        700
       ],
       "parameters": {
-        "jsCode": "// Validate 1-click rating link and build Happy Path (4-5) or Shield Path (1-3) outputs\nconst query = $('Webhook: Rating Click').first().json.query || {};\nconst rows = $input.all().map((i) => i.json);\n\nconst businessName = $env.BUSINESS_NAME || 'Vas Obrt';\nconst googleReviewUrl = $env.GOOGLE_REVIEW_URL || 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review';\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\nconst ownerAlertWebhook = $env.OWNER_ALERT_WEBHOOK_URL || '';\nconst webhookBase = ($env.WEBHOOK_BASE_URL || 'https://n8n.example.com').replace(/\\/$/, '');\n\nconst jobId = String(query.job_id || '').trim();\nconst token = String(query.token || '').trim();\nconst action = String(query.action || '').trim().toLowerCase();\nconst rating = Number(query.rating || 0);\n\nconst row = rows.find((r) => String(r.id_posla || '').trim() === jobId) || {};\nconst tokenMatch = !row.token || String(row.token).trim() === token;\n\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst ratedAt = tzNow.toISOString().slice(0, 19).replace('T', ' ');\n\nconst clientName = String(row.ime_klijenta || 'Klijent').trim();\nconst clientEmail = String(row.email || '').trim();\nconst service = String(row.usluga || 'usluga').trim();\n\nconst isOptOut = action === 'optout';\nconst isHappy = !isOptOut && tokenMatch && rating >= 4 && rating <= 5;\nconst isShield = !isOptOut && tokenMatch && rating >= 1 && rating <= 3;\n\nconst happyHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Hvala na ocjeni!</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;text-align:center;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:24px;color:#15803d;\">Hvala Vam na odličnoj ocjeni!</h1>',\n  '<p style=\"font-size:16px;color:#334155;\">Drago nam je što ste bili zadovoljni uslugom (' + service + '). Ako imate 30 sekundi, kratka Google recenzija puno znači našem poslovanju.</p>',\n  '<a href=\"' + googleReviewUrl + '\" style=\"display:inline-block;margin:24px 0 12px;padding:14px 26px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;\">Ostavite Google recenziju</a>',\n  '<p style=\"font-size:13px;color:#64748b;\">Hvala Vam, ' + businessName + '</p>',\n  '</div></body></html>'\n].join('');\n\nconst feedbackActionUrl = webhookBase + '/webhook/review-feedback';\nconst shieldHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Hvala na povratnoj informaciji</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:22px;color:#0f172a;\">Žao nam je što iskustvo nije bilo savršeno</h1>',\n  '<p style=\"font-size:15px;color:#334155;\">Hvala Vam na iskrenoj ocjeni (' + rating + '/5). Vlasnik je već obaviješten i osobno će Vam se javiti kako bismo sve riješili.</p>',\n  '<form method=\"POST\" action=\"' + feedbackActionUrl + '\" style=\"margin-top:20px;\">',\n  '<input type=\"hidden\" name=\"job_id\" value=\"' + jobId + '\" />',\n  '<input type=\"hidden\" name=\"token\" value=\"' + token + '\" />',\n  '<input type=\"hidden\" name=\"rating\" value=\"' + rating + '\" />',\n  '<label style=\"display:block;font-weight:600;margin-bottom:8px;\">Što možemo popraviti? (neobavezno)</label>',\n  '<textarea name=\"comment\" rows=\"4\" style=\"width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:14px;\" placeholder=\"Napišite kratki komentar izravno vlasniku...\"></textarea>',\n  '<button type=\"submit\" style=\"margin-top:14px;padding:12px 22px;background:#0f172a;color:#ffffff;border:none;border-radius:8px;font-weight:700;cursor:pointer;\">Pošalji vlasniku</button>',\n  '</form>',\n  '</div></body></html>'\n].join('');\n\nconst optOutHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Odjava potvrđena</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;text-align:center;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:22px;\">Odjava je spremljena</h1>',\n  '<p style=\"color:#475569;\">Više Vam nećemo slati poruke za ocjenjivanje usluge. Hvala Vam i srdačan pozdrav.</p>',\n  '</div></body></html>'\n].join('');\n\nconst apologySubject = 'Osobna isprika i rješenje: ' + service + ' (' + businessName + ')';\nconst apologyBody = [\n  'Poštovani ' + clientName + ',',\n  '',\n  'vidio sam Vašu ocjenu (' + rating + '/5) za našu uslugu \"' + service + '\" i iskreno mi je žao što niste bili u potpunosti zadovoljni.',\n  '',\n  'Vaše zadovoljstvo mi je najvažnije i volio bih to osobno ispraviti. Možete li mi kratko odgovoriti na ovaj email ili napisati kada Vam odgovara kratki telefonski poziv?',\n  '',\n  'Srdačan pozdrav,',\n  businessName\n].join('\\n');\n\nconst ownerAlertSubject = 'HITNO: Niska ocjena (' + rating + '/5) od klijenta ' + clientName;\nconst ownerAlertText = [\n  'Klijent je dao nisku ocjenu putem 1-klik provjere zadovoljstva (Google link NIJE prikazan).',\n  '',\n  'Posao ID: ' + jobId,\n  'Klijent: ' + clientName,\n  'Email: ' + (clientEmail || 'nije upisan'),\n  'Usluga: ' + service,\n  'Ocjena: ' + rating + '/5',\n  'Vrijeme: ' + ratedAt,\n  '',\n  'U Gmailu (Drafts / Nacrti) već je pripremljen nacrt osobne isprike. Pregledajte ga i pošaljite klijentu.'\n].join('\\n');\n\nreturn [{\n  json: {\n    id_posla: jobId,\n    ime_klijenta: clientName,\n    email: clientEmail,\n    usluga: service,\n    rating,\n    rated_at: ratedAt,\n    is_happy: isHappy,\n    is_opt_out: isOptOut,\n    is_shield: isShield,\n    happy_html: happyHtml,\n    shield_html: shieldHtml,\n    opt_out_html: optOutHtml,\n    owner_email: ownerEmail,\n    owner_alert_webhook_url: ownerAlertWebhook,\n    owner_alert_subject: ownerAlertSubject,\n    owner_alert_text: ownerAlertText,\n    apology_subject: apologySubject,\n    apology_body: apologyBody,\n    google_review_url: googleReviewUrl\n  }\n}];\n"
+        "jsCode": "const req = $('Webhook: Direct Feedback Form').first().json;\nconst query = req.query || {};\nconst token = String(query.token || '').trim();\nconst rows = $input.all().map(i => i.json);\nconst match = token ? rows.find(r => String(r.token || '').trim() === token) : null;\n\nconst biz = $env.BUSINESS_NAME || 'Vas Obrt';\nconst baseUrl = String($env.WEBHOOK_BASE_URL || 'https://n8n.example.com').replace(/\\/+$/, '');\nconst googleUrl = String($env.GOOGLE_REVIEW_URL || 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review');\n\nif (!match) {\n  return [{\n    json: {\n      statusCode: 404,\n      html: '<!doctype html><html lang=\"hr\"><head><meta charset=\"utf-8\"><title>Poveznica nije valjana</title></head><body style=\"font-family:Arial,sans-serif;max-width:520px;margin:40px auto;padding:16px;color:#1f2937;\"><h2>Poveznica nije valjana ili je istekla</h2><p>Ako zelite podijeliti iskustvo s ' + biz + ', uvijek mozete ostaviti javnu <a href=\"' + googleUrl + '\">Google recenziju</a> ili nam se javiti izravno emailom.</p></body></html>'\n    }\n  }];\n}\n\nconst ime = String(match.ime_klijenta || 'Klijent');\nconst usluga = String(match.usluga || 'uslugu');\nconst postUrl = baseUrl + '/webhook/direct-feedback';\n\nconst html = [\n  '<!doctype html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Izravna poruka vlasniku | ' + biz + '</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:20px;color:#1f2937;background:#f9fafb;\">',\n  '<div style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:24px;\">',\n  '<h2 style=\"margin-top:0;\">Izravna povratna informacija za ' + biz + '</h2>',\n  '<p>Pozdrav ' + ime + ', ako imate prijedlog, pohvalu ili primjedbu vezano uz <strong>' + usluga + '</strong>, napisite nam poruku ispod. Poruka ide izravno vlasniku.</p>',\n  '<form method=\"POST\" action=\"' + postUrl + '\">',\n  '<input type=\"hidden\" name=\"token\" value=\"' + token.replace(/\"/g, '') + '\">',\n  '<label for=\"komentar\" style=\"display:block;font-weight:bold;margin-bottom:8px;\">Vasa poruka:</label>',\n  '<textarea id=\"komentar\" name=\"komentar\" rows=\"5\" required style=\"width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit;box-sizing:border-box;\" placeholder=\"Napisite sto mozemo popraviti ili kako Vam mozemo pomoci...\"></textarea>',\n  '<button type=\"submit\" style=\"margin-top:14px;background:#111827;color:#ffffff;border:none;padding:12px 20px;border-radius:8px;font-weight:bold;cursor:pointer;\">Posalji vlasniku</button>',\n  '</form>',\n  '<p style=\"margin-top:20px;font-size:13px;color:#6b7280;\">Napomena: ovaj obrazac je potpuno opcijski. Ako zelite, u svakom trenutku mozete ostaviti i javnu <a href=\"' + googleUrl + '\">Google recenziju</a>.</p>',\n  '</div></body></html>'\n].join('');\n\nreturn [{ json: { statusCode: 200, html } }];"
       }
     },
     {
-      "id": "b4-if-happy",
-      "name": "Happy Rating (4-5)?",
+      "id": "c4-resp",
+      "name": "Respond: Direct Feedback Form",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        700
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode || 200 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c5-wh",
+      "name": "Webhook: Review Opt-Out",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        840
+      ],
+      "webhookId": "review-optout",
+      "parameters": {
+        "path": "review-optout",
+        "httpMethod": "GET",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "c6-read",
+      "name": "Read Sheet (Opt-Out)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        840
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "c7-val",
+      "name": "Validate Opt-Out Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        840
+      ],
+      "parameters": {
+        "jsCode": "const req = $('Webhook: Review Opt-Out').first().json;\nconst query = req.query || {};\nconst token = String(query.token || '').trim();\nconst rows = $input.all().map(i => i.json);\nconst match = token ? rows.find(r => String(r.token || '').trim() === token) : null;\nconst biz = $env.BUSINESS_NAME || 'Vas Obrt';\n\nif (!match) {\n  return [{\n    json: {\n      valid: false,\n      html: '<!doctype html><html lang=\"hr\"><head><meta charset=\"utf-8\"><title>Odjava</title></head><body style=\"font-family:Arial,sans-serif;max-width:520px;margin:40px auto;padding:16px;color:#1f2937;\"><h2>Poveznica za odjavu nije prepoznata</h2><p>Ako zelite odjavu s poruka tvrtke ' + biz + ', odgovorite na primljeni email s rijecju ODJAVA.</p></body></html>'\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    valid: true,\n    id_posla: match.id_posla,\n    opt_out_at: new Date().toISOString(),\n    html: '<!doctype html><html lang=\"hr\"><head><meta charset=\"utf-8\"><title>Odjava potvrdena</title></head><body style=\"font-family:Arial,sans-serif;max-width:520px;margin:40px auto;padding:16px;color:#1f2937;\"><h2>Uspjesno ste odjavljeni</h2><p>Vasa email adresa vise nece primati pozive na recenziju ni podsjetnike od tvrtke ' + biz + ' (u skladu sa ZEK cl. 50.).</p></body></html>'\n  }\n}];"
+      }
+    },
+    {
+      "id": "c8-if",
+      "name": "Valid Opt-Out Token?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
         660,
-        740
+        840
       ],
       "parameters": {
         "conditions": {
@@ -499,12 +603,13 @@
           },
           "conditions": [
             {
-              "id": "c-happy",
-              "leftValue": "={{ $json.is_happy }}",
+              "id": "c2",
+              "leftValue": "={{ $json.valid }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
-                "operation": "equals"
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -513,109 +618,13 @@
       }
     },
     {
-      "id": "b5-resp-happy",
-      "name": "Respond: Google Review Page",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        900,
-        650
-      ],
-      "parameters": {
-        "respondWith": "text",
-        "responseBody": "={{ $json.happy_html }}",
-        "options": {
-          "responseHeaders": {
-            "entries": [
-              {
-                "name": "Content-Type",
-                "value": "text/html; charset=utf-8"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": "b6-mark-happy",
-      "name": "Mark Sheet: Happy Link Sent",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        1140,
-        650
-      ],
-      "parameters": {
-        "operation": "update",
-        "documentId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Recenzije"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "id_posla": "={{ $('Validate Rating & Build Views').item.json.id_posla }}",
-            "status": "happy_sent_google_link",
-            "ocjena": "={{ $('Validate Rating & Build Views').item.json.rating }}",
-            "rated_at": "={{ $('Validate Rating & Build Views').item.json.rated_at }}"
-          },
-          "matchingColumns": [
-            "id_posla"
-          ]
-        }
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
-          "name": "Google Sheets account"
-        }
-      }
-    },
-    {
-      "id": "b7-if-optout",
-      "name": "Is Opt-Out?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        900,
-        845
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "c-optout",
-              "leftValue": "={{ $json.is_opt_out }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        }
-      }
-    },
-    {
-      "id": "b8-mark-optout",
+      "id": "c9-mark-optout",
       "name": "Mark Sheet: Opted Out",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1140,
-        965
+        900,
+        790
       ],
       "parameters": {
         "operation": "update",
@@ -632,10 +641,10 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "id_posla": "={{ $('Validate Rating & Build Views').item.json.id_posla }}",
+            "id_posla": "={{ $('Validate Opt-Out Token').item.json.id_posla }}",
             "opt_out": "DA",
             "status": "opted_out",
-            "rated_at": "={{ $('Validate Rating & Build Views').item.json.rated_at }}"
+            "opt_out_at": "={{ $('Validate Opt-Out Token').item.json.opt_out_at }}"
           },
           "matchingColumns": [
             "id_posla"
@@ -650,32 +659,8 @@
       }
     },
     {
-      "id": "b9-resp-optout",
+      "id": "c10-resp-ok",
       "name": "Respond: Opt-Out Confirmed",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        1380,
-        965
-      ],
-      "parameters": {
-        "respondWith": "text",
-        "responseBody": "={{ $('Validate Rating & Build Views').item.json.opt_out_html }}",
-        "options": {
-          "responseHeaders": {
-            "entries": [
-              {
-                "name": "Content-Type",
-                "value": "text/html; charset=utf-8"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": "b10-resp-shield",
-      "name": "Respond: Private Feedback Form",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
@@ -684,8 +669,9 @@
       ],
       "parameters": {
         "respondWith": "text",
-        "responseBody": "={{ $('Validate Rating & Build Views').item.json.shield_html }}",
+        "responseBody": "={{ $('Validate Opt-Out Token').item.json.html }}",
         "options": {
+          "responseCode": 200,
           "responseHeaders": {
             "entries": [
               {
@@ -698,150 +684,96 @@
       }
     },
     {
-      "id": "b11-alert-email",
-      "name": "Alert Owner: Urgent Email",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
+      "id": "c11-resp-bad",
+      "name": "Respond: Invalid Token",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
-        1380,
-        720
+        900,
+        910
       ],
       "parameters": {
-        "sendTo": "={{ $('Validate Rating & Build Views').item.json.owner_email }}",
-        "subject": "={{ $('Validate Rating & Build Views').item.json.owner_alert_subject }}",
-        "emailType": "text",
-        "message": "={{ $('Validate Rating & Build Views').item.json.owner_alert_text }}"
-      },
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "YOUR_GMAIL_CREDENTIAL_ID",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "id": "b12-alert-webhook",
-      "name": "Alert Owner: Slack/WA Webhook",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1380,
-        850
-      ],
-      "continueOnFail": true,
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $('Validate Rating & Build Views').item.json.owner_alert_webhook_url || 'https://hooks.example.com/owner-alert' }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $('Validate Rating & Build Views').item.json.owner_alert_subject + ' | ' + $('Validate Rating & Build Views').item.json.usluga + ' (' + $('Validate Rating & Build Views').item.json.ime_klijenta + ')' }) }}"
-      }
-    },
-    {
-      "id": "b13-draft-apology",
-      "name": "Draft Apology Email (Gmail)",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        1620,
-        720
-      ],
-      "parameters": {
-        "resource": "draft",
-        "operation": "create",
-        "subject": "={{ $('Validate Rating & Build Views').item.json.apology_subject }}",
-        "emailType": "text",
-        "message": "={{ $('Validate Rating & Build Views').item.json.apology_body }}",
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
         "options": {
-          "sendTo": "={{ $('Validate Rating & Build Views').item.json.email }}"
-        }
-      },
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "YOUR_GMAIL_CREDENTIAL_ID",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "id": "b14-mark-shield",
-      "name": "Mark Sheet: Owner Alerted",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        1860,
-        720
-      ],
-      "parameters": {
-        "operation": "update",
-        "documentId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
-        },
-        "sheetName": {
-          "__rl": true,
-          "mode": "name",
-          "value": "Recenzije"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "id_posla": "={{ $('Validate Rating & Build Views').item.json.id_posla }}",
-            "status": "unhappy_owner_alerted",
-            "ocjena": "={{ $('Validate Rating & Build Views').item.json.rating }}",
-            "rated_at": "={{ $('Validate Rating & Build Views').item.json.rated_at }}",
-            "napomena": "Vlasnik obaviješten i pripremljen Gmail nacrt isprike"
-          },
-          "matchingColumns": [
-            "id_posla"
-          ]
-        }
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
-          "name": "Google Sheets account"
+          "responseCode": 404,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
         }
       }
     },
     {
-      "id": "b15-wh-comment",
-      "name": "Webhook: Private Comment",
+      "id": "d1-wh",
+      "name": "Webhook: Submit Direct Feedback",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
         0,
-        1100
+        1230
       ],
-      "webhookId": "review-feedback",
+      "webhookId": "direct-feedback-submit",
       "parameters": {
-        "path": "review-feedback",
+        "path": "direct-feedback",
         "httpMethod": "POST",
         "responseMode": "responseNode"
       }
     },
     {
-      "id": "b16-fmt-comment",
-      "name": "Format Client Comment",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        220,
-        1100
-      ],
-      "parameters": {
-        "jsCode": "// Parse private feedback comment submitted by an unhappy client\nconst body = $input.first().json.body || $input.first().json || {};\nconst jobId = String(body.job_id || '').trim();\nconst rating = String(body.rating || '').trim();\nconst comment = String(body.comment || '').trim().slice(0, 2000);\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\n\nconst thankYouHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Komentar zaprimljen</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;text-align:center;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:22px;color:#0f172a;\">Hvala Vam na komentaru</h1>',\n  '<p style=\"color:#475569;\">Vaša poruka je proslijeđena izravno vlasniku. Javit ćemo Vam se u najkraćem roku.</p>',\n  '</div></body></html>'\n].join('');\n\nreturn [{\n  json: {\n    id_posla: jobId,\n    rating,\n    komentar_klijenta: comment || '(bez dodatnog teksta)',\n    owner_email: ownerEmail,\n    owner_subject: 'Komentar klijenta za posao ' + jobId + ' (ocjena ' + rating + '/5)',\n    owner_text: 'Klijent je ostavio privatni komentar nakon niske ocjene:\\n\\nPosao ID: ' + jobId + '\\nOcjena: ' + rating + '/5\\nKomentar:\\n' + (comment || '(prazno)'),\n    thank_you_html: thankYouHtml\n  }\n}];\n"
-      }
-    },
-    {
-      "id": "b17-save-comment",
-      "name": "Save Comment to Sheet",
+      "id": "d2-read",
+      "name": "Read Sheet (Submit Feedback)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
+        220,
+        1230
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "d3-proc",
+      "name": "Process Feedback & Build Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
         440,
-        1100
+        1230
+      ],
+      "parameters": {
+        "jsCode": "const req = $('Webhook: Submit Direct Feedback').first().json;\nconst body = req.body || req || {};\nconst token = String(body.token || '').trim();\nconst rawComment = String(body.komentar || body.comment || '').trim();\nconst comment = rawComment.replace(/[<>]/g, '').slice(0, 2000) || '(Prazan komentar)';\n\nconst rows = $input.all().map(i => i.json);\nconst match = token ? rows.find(r => String(r.token || '').trim() === token) : null;\n\nconst biz = $env.BUSINESS_NAME || 'Vas Obrt';\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\nconst webhookAlertUrl = $env.OWNER_ALERT_WEBHOOK_URL || '';\n\nconst idPosla = match ? String(match.id_posla) : ('UNKNOWN-' + Date.now());\nconst ime = match ? String(match.ime_klijenta || 'Klijent') : 'Klijent';\nconst email = match ? String(match.email || '') : '';\nconst usluga = match ? String(match.usluga || 'usluga') : 'usluga';\n\nconst alertSubject = 'HITNO: Izravna povratna informacija klijenta (' + ime + ', ' + idPosla + ')';\nconst alertText = [\n  'Klijent je poslao izravnu povratnu informaciju putem obrasca.',\n  '',\n  'Posao: ' + idPosla,\n  'Klijent: ' + ime + (email ? ' (' + email + ')' : ''),\n  'Usluga: ' + usluga,\n  'Poruka klijenta:',\n  comment,\n  '',\n  'U Vasem Gmailu (Skice / Drafts) pripremljen je nacrt osobnog odgovora. Pregledajte ga i posaljite kada budete spremni.'\n].join('\\n');\n\nconst draftSubject = 'Odgovor na Vasu poruku (' + usluga + ')';\nconst draftBody = [\n  'Postovani ' + ime + ',',\n  '',\n  'hvala Vam sto ste nam se javili izravno i podijelili svoje zapazanje vezano uz uslugu: ' + usluga + '.',\n  '',\n  'Vasa poruka nam je vazna i zelim osobno provjeriti sve detalje kako bismo ovo rijesili na Vase zadovoljstvo. Mozete li mi javiti kada Vam odgovara kratki poziv ili nam odgovoriti na ovaj email?',\n  '',\n  'Srdačan pozdrav,',\n  biz\n].join('\\n');\n\nconst thankYouHtml = '<!doctype html><html lang=\"hr\"><head><meta charset=\"utf-8\"><title>Hvala na poruci</title></head><body style=\"font-family:Arial,sans-serif;max-width:520px;margin:40px auto;padding:20px;color:#1f2937;\"><h2>Hvala na Vasoj poruci</h2><p>Vasa povratna informacija je zaprimljena i proslijedena izravno vlasniku tvrtke ' + biz + '. Javit cemo Vam se u najkracem roku.</p></body></html>';\n\nreturn [{\n  json: {\n    id_posla: idPosla,\n    ime_klijenta: ime,\n    email: email || ownerEmail,\n    usluga,\n    privatni_komentar: comment,\n    feedback_received_at: new Date().toISOString(),\n    owner_email: ownerEmail,\n    owner_alert_webhook_url: webhookAlertUrl,\n    owner_alert_subject: alertSubject,\n    owner_alert_text: alertText,\n    draft_subject: draftSubject,\n    draft_body: draftBody,\n    thank_you_html: thankYouHtml\n  }\n}];"
+      }
+    },
+    {
+      "id": "d4-save",
+      "name": "Save Feedback to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1230
       ],
       "parameters": {
         "operation": "update",
@@ -858,8 +790,11 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "id_posla": "={{ $json.id_posla }}",
-            "komentar_klijenta": "={{ $json.komentar_klijenta }}"
+            "id_posla": "={{ $('Process Feedback & Build Draft').item.json.id_posla }}",
+            "status": "direct_feedback_received",
+            "privatni_komentar": "={{ $('Process Feedback & Build Draft').item.json.privatni_komentar }}",
+            "feedback_received_at": "={{ $('Process Feedback & Build Draft').item.json.feedback_received_at }}",
+            "owner_alerted": "DA"
           },
           "matchingColumns": [
             "id_posla"
@@ -874,40 +809,19 @@
       }
     },
     {
-      "id": "b18-email-comment",
-      "name": "Forward Comment to Owner",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        660,
-        1100
-      ],
-      "parameters": {
-        "sendTo": "={{ $('Format Client Comment').item.json.owner_email }}",
-        "subject": "={{ $('Format Client Comment').item.json.owner_subject }}",
-        "emailType": "text",
-        "message": "={{ $('Format Client Comment').item.json.owner_text }}"
-      },
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "YOUR_GMAIL_CREDENTIAL_ID",
-          "name": "Gmail account"
-        }
-      }
-    },
-    {
-      "id": "b19-resp-comment",
-      "name": "Respond: Comment Saved",
+      "id": "d5-resp",
+      "name": "Respond: Feedback Received",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        880,
-        1100
+        900,
+        1170
       ],
       "parameters": {
         "respondWith": "text",
-        "responseBody": "={{ $('Format Client Comment').item.json.thank_you_html }}",
+        "responseBody": "={{ $('Process Feedback & Build Draft').item.json.thank_you_html }}",
         "options": {
+          "responseCode": 200,
           "responseHeaders": {
             "entries": [
               {
@@ -920,13 +834,79 @@
       }
     },
     {
-      "id": "c1-sched-rem",
+      "id": "d6-alert-email",
+      "name": "Alert Owner: Urgent Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        1290
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Process Feedback & Build Draft').item.json.owner_email }}",
+        "subject": "={{ $('Process Feedback & Build Draft').item.json.owner_alert_subject }}",
+        "emailType": "text",
+        "message": "={{ $('Process Feedback & Build Draft').item.json.owner_alert_text }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "d7-alert-wh",
+      "name": "Alert Owner: Slack/WA Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        1290
+      ],
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Process Feedback & Build Draft').item.json.owner_alert_webhook_url || 'https://hooks.example.com/owner-alert' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $('Process Feedback & Build Draft').item.json.owner_alert_subject + ' | ' + $('Process Feedback & Build Draft').item.json.usluga + ' (' + $('Process Feedback & Build Draft').item.json.ime_klijenta + ')' }) }}"
+      }
+    },
+    {
+      "id": "d8-draft",
+      "name": "Draft Personal Reply (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1380,
+        1290
+      ],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $('Process Feedback & Build Draft').item.json.draft_subject }}",
+        "emailType": "text",
+        "message": "={{ $('Process Feedback & Build Draft').item.json.draft_body }}",
+        "options": {
+          "sendTo": "={{ $('Process Feedback & Build Draft').item.json.email }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "e1-sched",
       "name": "Schedule: Daily 11:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
-        1380
+        1590
       ],
       "parameters": {
         "rule": {
@@ -940,13 +920,13 @@
       }
     },
     {
-      "id": "c2-read-rem",
+      "id": "e2-read",
       "name": "Read Sheet (Reminders)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         220,
-        1380
+        1590
       ],
       "parameters": {
         "operation": "read",
@@ -969,32 +949,32 @@
       }
     },
     {
-      "id": "c3-filter-rem",
-      "name": "Filter 3d Unclicked (1x)",
+      "id": "e3-filter",
+      "name": "Filter 3d Reminder (1x)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         440,
-        1380
+        1590
       ],
       "parameters": {
-        "jsCode": "// Select rows that received initial check >= 3 days ago, have not clicked, and have never received a reminder\nconst rows = $input.all().map((i) => i.json);\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst todayMid = new Date(tzNow.getFullYear(), tzNow.getMonth(), tzNow.getDate());\n\nconst reminderAfterDays = Number($env.REMINDER_AFTER_DAYS || 3);\nconst maxReminderWindowDays = 10;\nconst businessName = $env.BUSINESS_NAME || 'Vas Obrt';\nconst webhookBase = ($env.WEBHOOK_BASE_URL || 'https://n8n.example.com').replace(/\\/$/, '');\n\nfunction parseYmd(val) {\n  if (!val) return null;\n  const m = String(val).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!m) return null;\n  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));\n}\n\nconst out = [];\nfor (const r of rows) {\n  const status = String(r.status || '').trim().toLowerCase();\n  const remSent = String(r.reminder_sent || '').trim().toUpperCase();\n  const optOut = String(r.opt_out || '').trim().toUpperCase();\n\n  if (status !== 'check_sent') continue;\n  if (remSent === 'DA' || remSent === 'YES' || remSent === 'TRUE') continue;\n  if (optOut === 'DA' || optOut === 'YES' || optOut === 'TRUE') continue;\n\n  const sentDate = parseYmd(r.check_sent_at);\n  if (!sentDate) continue;\n  const age = Math.floor((todayMid.getTime() - sentDate.getTime()) / 86400000);\n  if (age < reminderAfterDays || age > maxReminderWindowDays) continue;\n\n  const jobId = String(r.id_posla || '').trim();\n  const token = String(r.token || '').trim();\n  const clientName = String(r.ime_klijenta || 'Klijent').trim();\n  const service = String(r.usluga || 'usluga').trim();\n  const email = String(r.email || '').trim();\n  if (!email) continue;\n\n  const rateUrl = (stars) =>\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&rating=' + stars;\n  const optOutUrl =\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&action=optout';\n\n  const htmlBody = [\n    '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1e293b;line-height:1.5;\">',\n    '<p>Poštovani ' + clientName + ',</p>',\n    '<p>Samo kratki, jednokratni podsjetnik: ako imate 10 sekundi, puno bi nam značila Vaša ocjena za uslugu <strong>' + service + '</strong>:</p>',\n    '<div style=\"margin:20px 0;text-align:center;\">',\n    [1, 2, 3, 4, 5].map((n) => {\n      const bg = n >= 4 ? '#16a34a' : (n === 3 ? '#f59e0b' : '#dc2626');\n      return '<a href=\"' + rateUrl(n) + '\" style=\"display:inline-block;margin:4px;padding:10px 15px;background:' + bg + ';color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;\">' + n + ' &#9733;</a>';\n    }).join(''),\n    '</div>',\n    '<p style=\"font-size:13px;color:#475569;\">Više Vam nećemo slati podsjetnike za ovu uslugu. Hvala Vam!</p>',\n    '<p>Srdačan pozdrav,<br/><strong>' + businessName + '</strong></p>',\n    '<p style=\"font-size:11px;color:#94a3b8;margin-top:20px;\"><a href=\"' + optOutUrl + '\" style=\"color:#64748b;\">Odjava s poruka</a></p>',\n    '</div>'\n  ].join('');\n\n  out.push({\n    json: {\n      id_posla: jobId,\n      email,\n      reminder_sent_at: tzNow.toISOString().slice(0, 19).replace('T', ' '),\n      email_subject: 'Kratki podsjetnik: kako ste zadovoljni uslugom (' + businessName + ')?',\n      email_html: htmlBody\n    }\n  });\n}\n\nreturn out;\n"
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst now = new Date();\nconst msDay = 86400000;\nconst biz = $env.BUSINESS_NAME || 'Vas Obrt';\nconst baseUrl = String($env.WEBHOOK_BASE_URL || 'https://n8n.example.com').replace(/\\/+$/, '');\nconst googleUrl = String($env.GOOGLE_REVIEW_URL || 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review');\n\nconst out = [];\nfor (const r of rows) {\n  const status = String(r.status || '').trim().toLowerCase();\n  if (status !== 'invite_sent') continue;\n  if (String(r.opt_out || '').trim().toUpperCase() === 'DA') continue;\n  if (String(r.reminder_sent || '').trim().toUpperCase() === 'DA') continue;\n\n  const sentAt = r.invite_sent_at ? new Date(r.invite_sent_at) : null;\n  if (!sentAt || isNaN(sentAt.getTime())) continue;\n  const elapsedDays = (now - sentAt) / msDay;\n  if (elapsedDays < 3 || elapsedDays > 10) continue;\n\n  const email = String(r.email || '').trim().toLowerCase();\n  if (!email) continue;\n\n  const token = String(r.token || '').trim();\n  const ime = String(r.ime_klijenta || 'Postovani');\n  const usluga = String(r.usluga || 'uslugu');\n  const feedbackUrl = baseUrl + '/webhook/direct-feedback?token=' + encodeURIComponent(token);\n  const optOutUrl = baseUrl + '/webhook/review-optout?token=' + encodeURIComponent(token);\n\n  const subject = 'Kratki podsjetnik: podijelite iskustvo s ' + biz;\n  const html = [\n    '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2937;line-height:1.6;\">',\n    '<p>Pozdrav ' + ime + ',</p>',\n    '<p>saljemo samo jedan kratki podsjetnik za uslugu <strong>' + usluga + '</strong>. Ako ste vec ostavili recenziju, puno Vam hvala i slobodno zanemarite ovu poruku.</p>',\n    '<p style=\"margin:20px 0;\"><a href=\"' + googleUrl + '\" style=\"display:inline-block;background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;\">Ostavite iskrenu Google recenziju</a></p>',\n    '<p style=\"font-size:14px;color:#4b5563;\">Imate li prijedlog ili primjedbu izravno za vlasnika? <a href=\"' + feedbackUrl + '\">Posaljite izravnu poruku ovdje</a>.</p>',\n    '<p>Srdačan pozdrav,<br>' + biz + '</p>',\n    '<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:20px 0;\">',\n    '<p style=\"font-size:12px;color:#6b7280;\">Ovo je jedini podsjetnik. <a href=\"' + optOutUrl + '\">Besplatna odjava s buducih poruka</a>.</p>',\n    '</div>'\n  ].join('');\n\n  out.push({\n    json: {\n      id_posla: r.id_posla,\n      email,\n      reminder_subject: subject,\n      reminder_html: html,\n      reminder_sent_at: now.toISOString()\n    }\n  });\n}\n\nreturn out;"
       }
     },
     {
-      "id": "c4-send-rem",
+      "id": "e4-send",
       "name": "Send Gentle Reminder",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         660,
-        1380
+        1590
       ],
       "parameters": {
         "sendTo": "={{ $json.email }}",
-        "subject": "={{ $json.email_subject }}",
+        "subject": "={{ $json.reminder_subject }}",
         "emailType": "html",
-        "message": "={{ $json.email_html }}"
+        "message": "={{ $json.reminder_html }}"
       },
       "credentials": {
         "gmailOAuth2": {
@@ -1004,13 +984,13 @@
       }
     },
     {
-      "id": "c5-mark-rem",
+      "id": "e5-mark",
       "name": "Mark Sheet: Reminder Sent",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         900,
-        1380
+        1590
       ],
       "parameters": {
         "operation": "update",
@@ -1027,9 +1007,9 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "id_posla": "={{ $('Filter 3d Unclicked (1x)').item.json.id_posla }}",
+            "id_posla": "={{ $('Filter 3d Reminder (1x)').item.json.id_posla }}",
             "reminder_sent": "DA",
-            "reminder_sent_at": "={{ $('Filter 3d Unclicked (1x)').item.json.reminder_sent_at }}"
+            "reminder_sent_at": "={{ $('Filter 3d Reminder (1x)').item.json.reminder_sent_at }}"
           },
           "matchingColumns": [
             "id_posla"
@@ -1044,13 +1024,13 @@
       }
     },
     {
-      "id": "c6-sched-wk",
+      "id": "f1-sched",
       "name": "Schedule: Weekly Mon 08:30",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
-        1515
+        1720
       ],
       "parameters": {
         "rule": {
@@ -1064,13 +1044,13 @@
       }
     },
     {
-      "id": "c7-read-wk",
+      "id": "f2-read",
       "name": "Read Sheet (Weekly)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         220,
-        1515
+        1720
       ],
       "parameters": {
         "operation": "read",
@@ -1093,32 +1073,32 @@
       }
     },
     {
-      "id": "c8-build-wk",
+      "id": "f3-build",
       "name": "Build Weekly Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         440,
-        1515
+        1720
       ],
       "parameters": {
-        "jsCode": "// Build weekly review & feedback shield metrics for the last 7 days\nconst rows = $input.all().map((i) => i.json);\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst weekEnd = tzNow.toISOString().slice(0, 10);\nconst weekStartDate = new Date(tzNow.getTime() - 7 * 86400000);\nconst weekStart = weekStartDate.toISOString().slice(0, 10);\n\nconst businessName = $env.BUSINESS_NAME || 'Vas Obrt';\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\n\nfunction inLast7Days(val) {\n  if (!val) return false;\n  const s = String(val).trim().slice(0, 10);\n  return s >= weekStart && s <= weekEnd;\n}\n\nlet checksSent = 0;\nlet happyCount = 0;\nlet shieldedCount = 0;\nlet remindersSent = 0;\nlet optOuts = 0;\nlet ratingSum = 0;\nlet ratingCount = 0;\n\nfor (const r of rows) {\n  if (inLast7Days(r.check_sent_at)) checksSent++;\n  if (inLast7Days(r.reminder_sent_at)) remindersSent++;\n  if (inLast7Days(r.rated_at)) {\n    const st = String(r.status || '').trim().toLowerCase();\n    if (st === 'happy_sent_google_link') happyCount++;\n    if (st === 'unhappy_owner_alerted') shieldedCount++;\n    if (st === 'opted_out') optOuts++;\n    const num = Number(r.ocjena);\n    if (num >= 1 && num <= 5) {\n      ratingSum += num;\n      ratingCount++;\n    }\n  }\n}\n\nconst avgRating = ratingCount > 0 ? (ratingSum / ratingCount).toFixed(2) : 'N/A';\n\nconst summaryText = [\n  'Tjedni sažetak sustava za Google recenzije (' + weekStart + ' do ' + weekEnd + ')',\n  'Tvrtka: ' + businessName,\n  '',\n  'Poslano 1-klik provjera zadovoljstva: ' + checksSent,\n  'Poslano jednokratnih podsjetnika (nakon 3 dana): ' + remindersSent,\n  'Pozitivne ocjene (4 ili 5, poslan Google link): ' + happyCount,\n  'Zaštićene niske ocjene (1 do 3, dojava vlasniku + nacrt isprike): ' + shieldedCount,\n  'Odjave: ' + optOuts,\n  'Prosječna ocjena tjedna: ' + avgRating\n].join('\\n');\n\nreturn [{\n  json: {\n    tjedan_od: weekStart,\n    tjedan_do: weekEnd,\n    poslano_provjera: checksSent,\n    poslano_podsjetnika: remindersSent,\n    pozitivne_google_link: happyCount,\n    zasticene_niske_ocjene: shieldedCount,\n    odjave: optOuts,\n    prosjecna_ocjena: avgRating,\n    owner_email: ownerEmail,\n    email_subject: businessName + ': Tjedni sažetak Google recenzija (' + weekStart + ' do ' + weekEnd + ')',\n    email_text: summaryText\n  }\n}];\n"
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst now = new Date();\nconst msDay = 86400000;\nconst biz = $env.BUSINESS_NAME || 'Vas Obrt';\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\n\nlet invites7d = 0;\nlet reminders7d = 0;\nlet directFeedback7d = 0;\nlet optOuts7d = 0;\nlet needsCheck = 0;\n\nfor (const r of rows) {\n  const st = String(r.status || '').trim().toLowerCase();\n  if (st === 'needs_check') needsCheck++;\n\n  const inv = r.invite_sent_at ? new Date(r.invite_sent_at) : null;\n  if (inv && !isNaN(inv.getTime()) && (now - inv) / msDay <= 7) invites7d++;\n\n  const rem = r.reminder_sent_at ? new Date(r.reminder_sent_at) : null;\n  if (rem && !isNaN(rem.getTime()) && (now - rem) / msDay <= 7) reminders7d++;\n\n  const fb = r.feedback_received_at ? new Date(r.feedback_received_at) : null;\n  if (fb && !isNaN(fb.getTime()) && (now - fb) / msDay <= 7) directFeedback7d++;\n\n  const oo = r.opt_out_at ? new Date(r.opt_out_at) : null;\n  if (oo && !isNaN(oo.getTime()) && (now - oo) / msDay <= 7) optOuts7d++;\n}\n\nconst tjedan = now.toISOString().slice(0, 10);\nconst summarySubject = 'Tjedni pregled Google recenzija (' + biz + ', ' + tjedan + ')';\nconst summaryBody = [\n  'Tjedni sazetak sustava za Google recenzije (' + biz + '):',\n  '',\n  '- Poslani pozivi na Google recenziju (zadnjih 7 dana): ' + invites7d,\n  '- Poslani jednokratni podsjetnici (nakon 3 dana): ' + reminders7d,\n  '- Zaprimljene izravne povratne informacije vlasniku: ' + directFeedback7d,\n  '- Odjave (ZEK cl. 50.): ' + optOuts7d,\n  '- Retci koji traze provjeru emaila: ' + needsCheck,\n  '',\n  'Napomena: Svi pozivi koriste jednak, transparentan link na Google recenziju (bez filtriranja ocjena), uz odvojenu opciju izravne poruke vlasniku.'\n].join('\\n');\n\nreturn [{\n  json: {\n    tjedan,\n    poslano_poziva: invites7d,\n    poslano_podsjetnika: reminders7d,\n    izravnih_poruka: directFeedback7d,\n    odjava: optOuts7d,\n    za_provjeru: needsCheck,\n    owner_email: ownerEmail,\n    summary_subject: summarySubject,\n    summary_body: summaryBody\n  }\n}];"
       }
     },
     {
-      "id": "c9-email-wk",
+      "id": "f4-email",
       "name": "Email Weekly Summary",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         660,
-        1515
+        1720
       ],
       "parameters": {
         "sendTo": "={{ $json.owner_email }}",
-        "subject": "={{ $json.email_subject }}",
+        "subject": "={{ $json.summary_subject }}",
         "emailType": "text",
-        "message": "={{ $json.email_text }}"
+        "message": "={{ $json.summary_body }}"
       },
       "credentials": {
         "gmailOAuth2": {
@@ -1128,13 +1108,13 @@
       }
     },
     {
-      "id": "c10-log-wk",
+      "id": "f5-log",
       "name": "Log Weekly Summary",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
         900,
-        1515
+        1720
       ],
       "parameters": {
         "operation": "append",
@@ -1151,14 +1131,12 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "tjedan_od": "={{ $('Build Weekly Summary').item.json.tjedan_od }}",
-            "tjedan_do": "={{ $('Build Weekly Summary').item.json.tjedan_do }}",
-            "poslano_provjera": "={{ $('Build Weekly Summary').item.json.poslano_provjera }}",
+            "tjedan": "={{ $('Build Weekly Summary').item.json.tjedan }}",
+            "poslano_poziva": "={{ $('Build Weekly Summary').item.json.poslano_poziva }}",
             "poslano_podsjetnika": "={{ $('Build Weekly Summary').item.json.poslano_podsjetnika }}",
-            "pozitivne_google_link": "={{ $('Build Weekly Summary').item.json.pozitivne_google_link }}",
-            "zasticene_niske_ocjene": "={{ $('Build Weekly Summary').item.json.zasticene_niske_ocjene }}",
-            "odjave": "={{ $('Build Weekly Summary').item.json.odjave }}",
-            "prosjecna_ocjena": "={{ $('Build Weekly Summary').item.json.prosjecna_ocjena }}"
+            "izravnih_poruka": "={{ $('Build Weekly Summary').item.json.izravnih_poruka }}",
+            "odjava": "={{ $('Build Weekly Summary').item.json.odjava }}",
+            "za_provjeru": "={{ $('Build Weekly Summary').item.json.za_provjeru }}"
           }
         }
       },
@@ -1219,7 +1197,7 @@
       "main": [
         [
           {
-            "node": "Send Satisfaction Check",
+            "node": "Send Review Invite",
             "type": "main",
             "index": 0
           }
@@ -1233,11 +1211,11 @@
         ]
       ]
     },
-    "Send Satisfaction Check": {
+    "Send Review Invite": {
       "main": [
         [
           {
-            "node": "Mark Sheet: Check Sent",
+            "node": "Mark Sheet: Invite Sent",
             "type": "main",
             "index": 0
           }
@@ -1288,69 +1266,73 @@
         ]
       ]
     },
-    "Webhook: Rating Click": {
+    "Webhook: Direct Feedback Form": {
       "main": [
         [
           {
-            "node": "Read Sheet (Rating)",
+            "node": "Read Sheet (Feedback Form)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Sheet (Rating)": {
+    "Read Sheet (Feedback Form)": {
       "main": [
         [
           {
-            "node": "Validate Rating & Build Views",
+            "node": "Build Feedback Form HTML",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Validate Rating & Build Views": {
+    "Build Feedback Form HTML": {
       "main": [
         [
           {
-            "node": "Happy Rating (4-5)?",
+            "node": "Respond: Direct Feedback Form",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Happy Rating (4-5)?": {
+    "Webhook: Review Opt-Out": {
       "main": [
         [
           {
-            "node": "Respond: Google Review Page",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Is Opt-Out?",
+            "node": "Read Sheet (Opt-Out)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Respond: Google Review Page": {
+    "Read Sheet (Opt-Out)": {
       "main": [
         [
           {
-            "node": "Mark Sheet: Happy Link Sent",
+            "node": "Validate Opt-Out Token",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Is Opt-Out?": {
+    "Validate Opt-Out Token": {
+      "main": [
+        [
+          {
+            "node": "Valid Opt-Out Token?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Opt-Out Token?": {
       "main": [
         [
           {
@@ -1361,7 +1343,7 @@
         ],
         [
           {
-            "node": "Respond: Private Feedback Form",
+            "node": "Respond: Invalid Token",
             "type": "main",
             "index": 0
           }
@@ -1379,16 +1361,49 @@
         ]
       ]
     },
-    "Respond: Private Feedback Form": {
+    "Webhook: Submit Direct Feedback": {
       "main": [
         [
           {
-            "node": "Alert Owner: Urgent Email",
+            "node": "Read Sheet (Submit Feedback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheet (Submit Feedback)": {
+      "main": [
+        [
+          {
+            "node": "Process Feedback & Build Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Feedback & Build Draft": {
+      "main": [
+        [
+          {
+            "node": "Save Feedback to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Feedback to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond: Feedback Received",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Alert Owner: Slack/WA Webhook",
+            "node": "Alert Owner: Urgent Email",
             "type": "main",
             "index": 0
           }
@@ -1399,62 +1414,18 @@
       "main": [
         [
           {
-            "node": "Draft Apology Email (Gmail)",
+            "node": "Alert Owner: Slack/WA Webhook",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Draft Apology Email (Gmail)": {
+    "Alert Owner: Slack/WA Webhook": {
       "main": [
         [
           {
-            "node": "Mark Sheet: Owner Alerted",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Webhook: Private Comment": {
-      "main": [
-        [
-          {
-            "node": "Format Client Comment",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Format Client Comment": {
-      "main": [
-        [
-          {
-            "node": "Save Comment to Sheet",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save Comment to Sheet": {
-      "main": [
-        [
-          {
-            "node": "Forward Comment to Owner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Forward Comment to Owner": {
-      "main": [
-        [
-          {
-            "node": "Respond: Comment Saved",
+            "node": "Draft Personal Reply (Gmail)",
             "type": "main",
             "index": 0
           }
@@ -1476,14 +1447,14 @@
       "main": [
         [
           {
-            "node": "Filter 3d Unclicked (1x)",
+            "node": "Filter 3d Reminder (1x)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter 3d Unclicked (1x)": {
+    "Filter 3d Reminder (1x)": {
       "main": [
         [
           {
@@ -1549,26 +1520,5 @@
         ]
       ]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "timezone": "Europe/Zagreb",
-    "saveDataErrorExecution": "all",
-    "saveDataSuccessExecution": "all"
-  },
-  "meta": {
-    "templateCredsSetupCompleted": false
-  },
-  "tags": [
-    {
-      "name": "logosom"
-    },
-    {
-      "name": "google-reviews"
-    },
-    {
-      "name": "feedback-shield"
-    }
-  ]
+  }
 }

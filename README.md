@@ -22,7 +22,7 @@ Hrvatska verzija: [README.hr.md](README.hr.md)
 | 07 | [B2B CRM lead enrichment, ICP scoring and routing](07-b2b-crm-lead-enrichment/) | Sales spends time on poor-fit leads and enriches CRM records by hand | Webhook intake, honeypot, dedup by lead key, website signals, LLM ICP scoring with strict JSON and rule caps, HubSpot upsert, Google Sheets log, tier routing | Deterministic fallback without LLM, Slack brief and Gmail drafts only, nothing sent to leads |
 | 08 | [Meeting-to-action and client follow-up pipeline](08-meeting-to-action-followup/) | Decisions and action items from meetings get lost | Transcript intake, dedup by meeting key, LLM extraction with strict JSON, Notion pages and tasks, Google Sheets log, Slack summary with risk escalation | Deterministic fallback without LLM, client follow-ups are Gmail drafts only |
 | 09 | [Quote follow-up and pipeline automation](09-quote-followup-pipeline/) | Sent quotes are forgotten and never followed up | Webhook and Gmail label intake, dedup, reply detection every 2 hours, Day 3, 7 and 14 reminders, high-value alerts, annual renewal tracking, owner morning digest (38 nodes) | No AI cost, reminders are Gmail drafts only |
-| 10 | [Google reviews with negative feedback shield](10-google-reviews-shield/) | Happy customers rarely leave reviews and unhappy ones go public | Daily schedule and job-done webhook, 90-day dedup, opt-out check, 1-click satisfaction rating, 4 and 5 stars to Google, 1 to 3 stars to a private form with owner alert, one reminder, weekly digest (46 nodes) | No AI cost, apology replies are Gmail drafts only |
+| 10 | [Google reviews & direct owner feedback](10-google-reviews-shield/) | Service businesses struggle to collect honest Google reviews consistently and miss direct client feedback | Daily schedule and job-done webhook, 90-day dedup, ZEK 1-click opt-out, equal Google Review invite (no review gating), separate optional direct feedback form with owner alert & Gmail draft reply, 1x reminder, weekly digest (46 nodes) | Google Maps UGC & GDPR/ZEK compliant, zero AI cost, replies are Gmail drafts only |
 
 The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) and can be linked to every workflow.
 
@@ -55,8 +55,8 @@ The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](0
 ### [09. Quote follow-up and pipeline automation](09-quote-followup-pipeline/)
 ![09. Quote follow-up and pipeline automation](docs/screenshots/09-quote-followup-pipeline.png)
 
-### [10. Google reviews with negative feedback shield](10-google-reviews-shield/)
-![10. Google reviews with negative feedback shield](docs/screenshots/10-google-reviews-shield.png)
+### [10. Google reviews & direct owner feedback](10-google-reviews-shield/)
+![10. Google reviews & direct owner feedback](docs/screenshots/10-google-reviews-shield.png)
 
 ## Engineering standards
 
