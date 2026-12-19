@@ -5,7 +5,7 @@
 ![Workflows: 8](https://img.shields.io/badge/Workflows-8-2ea44f)
 ![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
 
-Osam n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success, prodaju i evaluaciju AI modela, uz zajednički globalni workflow za greške. Workflowi 01 do 05 izrađeni su, pokriveni testovima i testirani uživo na stvarnoj n8n instanci s Google Sheets i Gmailom. Workflowi 06 do 08 dolaze s testnim podacima i curl testnim scenarijima.
+Deset n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success, prodaju i evaluaciju AI modela, uz zajednički globalni workflow za greške. Workflowi 01 do 05 izrađeni su, pokriveni testovima i testirani uživo na stvarnoj n8n instanci s Google Sheets i Gmailom. Workflowi 06 do 10 dolaze s testnim podacima i curl testnim scenarijima.
 
 English version: [README.md](README.md)
 
@@ -21,6 +21,8 @@ English version: [README.md](README.md)
 | 06 | [RAG baza znanja i asistent za support tikete](06-rag-support-assistant/) | Podrška ručno odgovara na ista pitanja i propušta dokumentirane odgovore | n8n, pretraga u Supabase pgvector, nacrt odgovora s izvorima, prag pouzdanosti, eskalacija u Slack | Odgovori samo kao Gmail nacrti, niska pouzdanost ide čovjeku |
 | 07 | [B2B obogaćivanje leadova u CRM-u, ICP ocjena i usmjeravanje](07-b2b-crm-lead-enrichment/) | Prodaja troši vrijeme na loše leadove i ručno dopunjuje CRM | Webhook, honeypot, bez duplikata po ključu, signali s weba firme, AI ICP ocjena sa strogim JSON-om i pravilima, upsert u HubSpot, zapis u Google Sheets, usmjeravanje po razini | Rezervna logika bez AI-ja, Slack brif i samo Gmail nacrti, ništa se ne šalje leadovima |
 | 08 | [Od sastanka do zadataka i follow-upa klijentu](08-meeting-to-action-followup/) | Odluke i zadaci sa sastanaka se gube | Prijem transkripta, bez duplikata po ključu, AI izdvajanje sa strogim JSON-om, Notion stranice i zadaci, zapis u Google Sheets, Slack sažetak s eskalacijom rizika | Rezervna logika bez AI-ja, follow-up klijentima samo kao Gmail nacrti |
+| 09 | [Praćenje poslanih ponuda i automatski podsjetnici](09-quote-followup-pipeline/) | Poslane ponude se zaborave i nitko se ne javi klijentu | Prijem preko webhooka i Gmail oznake, bez duplikata, provjera odgovora svaka 2 sata, podsjetnici za Dan 3, 7 i 14, dojava za vrijedne ponude, praćenje godišnjih obnova, jutarnji pregled vlasniku (38 čvorova) | Bez AI troška, podsjetnici samo kao Gmail nacrti |
+| 10 | [Google recenzije uz zaštitu od loših ocjena](10-google-reviews-shield/) | Zadovoljni kupci rijetko ostave recenziju, a nezadovoljni odu javno | Dnevni raspored i webhook za završene poslove, zaštita od duplikata 90 dana, provjera odjave, ocjena zadovoljstva u 1 klik, 4 i 5 zvjezdica na Google, 1 do 3 na privatni obrazac uz dojavu vlasniku, jedan podsjetnik, tjedni sažetak (46 čvorova) | Bez AI troška, isprike samo kao Gmail nacrti |
 
 Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) i može se povezati sa svakim workflowom.
 
@@ -49,6 +51,12 @@ Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workfl
 
 ### [08. Od sastanka do zadataka i follow-upa klijentu](08-meeting-to-action-followup/)
 ![08. Od sastanka do zadataka i follow-upa klijentu](docs/screenshots/08-meeting-to-action-followup.png)
+
+### [09. Praćenje poslanih ponuda i automatski podsjetnici](09-quote-followup-pipeline/)
+![09. Praćenje poslanih ponuda i automatski podsjetnici](docs/screenshots/09-quote-followup-pipeline.png)
+
+### [10. Google recenzije uz zaštitu od loših ocjena](10-google-reviews-shield/)
+![10. Google recenzije uz zaštitu od loših ocjena](docs/screenshots/10-google-reviews-shield.png)
 
 ## Inženjerski standardi
 

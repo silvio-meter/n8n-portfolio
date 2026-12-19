@@ -1,0 +1,1294 @@
+{
+  "name": "WF9: Quote Follow-up & Pipeline Automation",
+  "nodes": [
+    {
+      "id": "sticky-flow-a",
+      "name": "Sticky: Flow A Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "width": 980,
+        "height": 120,
+        "color": 4,
+        "content": "## Flow A: Quote Intake & Tracking\n- Captures new quotes from Webhook POST (/quote-intake) or Gmail Sent label 'Ponuda'.\n- Normalizes fields, validates required data, deduplicates by quote_id / client_email, and upserts Quote_Pipeline."
+      }
+    },
+    {
+      "id": "sticky-flow-b",
+      "name": "Sticky: Flow B Reply Detector",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        440
+      ],
+      "parameters": {
+        "width": 980,
+        "height": 120,
+        "color": 5,
+        "content": "## Flow B: Reply / Stop Detector (Safety Guard)\n- Checks Gmail inbox every 2 hours against open quotes (by thread_id or client_email).\n- Marks status = Replied and stop_followups = true automatically, then alerts the owner immediately."
+      }
+    },
+    {
+      "id": "sticky-flow-c",
+      "name": "Sticky: Flow C Daily Follow-up Engine",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        800
+      ],
+      "parameters": {
+        "width": 1240,
+        "height": 120,
+        "color": 1,
+        "content": "## Flow C: Daily Follow-up Engine (Mon-Fri 08:30 Europe/Zagreb)\n- Day 3 (Stage 1), Day 7 (Stage 2), Day 14 (Stage 3 + Stale): ALWAYS creates Gmail Drafts (never auto-sends).\n- Escalates open quotes >= 3000 EUR at Day 7/14 to owner webhook. Also drafts 30-day B2B renewal check-ins for Won deals."
+      }
+    },
+    {
+      "id": "sticky-flow-d",
+      "name": "Sticky: Flow D Owner Summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1300
+      ],
+      "parameters": {
+        "width": 980,
+        "height": 120,
+        "color": 6,
+        "content": "## Flow D: Owner Daily Summary (Mon-Fri 08:45 Europe/Zagreb)\n- Compiles drafts waiting in Gmail Drafts, total active EUR pipeline, high-value quotes at risk, and replied quotes.\n- Sends one concise briefing email to the owner (also runnable via Manual Trigger for live demos)."
+      }
+    },
+    {
+      "id": "a1-webhook-intake",
+      "name": "Webhook: Log Quote",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        150
+      ],
+      "webhookId": "quote-followup-intake-v1",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "quote-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a2-gmail-sent-trigger",
+      "name": "Gmail Trigger: Sent Ponuda",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        290
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 15,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "q": "in:sent label:Ponuda newer_than:2d"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "id": "a3-normalize-quote",
+      "name": "Normalize Quote Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        230,
+        210
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst out = [];\n\nfunction parseEmail(raw) {\n  if (!raw) return \"\";\n  const str = String(raw).trim();\n  const match = str.match(/<([^>]+)>/);\n  return (match ? match[1] : str).trim().toLowerCase();\n}\n\nfunction parseName(raw) {\n  if (!raw) return \"\";\n  const str = String(raw).trim();\n  const match = str.match(/^([^<]+)</);\n  return match ? match[1].replace(/[\"']/g, \"\").trim() : \"\";\n}\n\nfunction toIsoDate(val) {\n  if (!val) return new Date().toISOString().slice(0, 10);\n  const d = new Date(val);\n  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);\n  return d.toISOString().slice(0, 10);\n}\n\nfor (const item of items) {\n  const src = item.json.body && typeof item.json.body === \"object\" ? item.json.body : item.json;\n  const isGmail = Boolean(src.threadId || src.labelIds || src.To || src.to);\n  const clientEmail = parseEmail(src.client_email || src.To || src.to || \"\");\n  const clientName = String(src.client_name || parseName(src.To || src.to || \"\") || \"Klijent\").trim();\n  const sentDate = toIsoDate(src.sent_date || src.date || src.internalDate);\n  const rawId = src.quote_id || (src.threadId ? \"PON-\" + String(src.threadId).slice(-6).toUpperCase() : \"\");\n  const quoteId = String(rawId || (\"PON-\" + sentDate.replace(/-/g, \"\") + \"-\" + Math.floor(100 + Math.random() * 900))).trim();\n  const amountEur = Number(String(src.amount_eur ?? 0).replace(/[^0-9.,-]/g, \"\").replace(\",\", \".\")) || 0;\n  const isValidEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(clientEmail);\n\n  out.push({\n    json: {\n      source: isGmail ? \"gmail_ponuda\" : \"webhook\",\n      valid: isValidEmail && Boolean(quoteId),\n      validation_error: !isValidEmail ? \"Missing or invalid client_email\" : (!quoteId ? \"Missing quote_id\" : \"\"),\n      quote_id: quoteId,\n      client_name: clientName,\n      client_email: clientEmail,\n      company: String(src.company || \"\").trim(),\n      service_description: String(src.service_description || src.subject || src.Subject || \"Poslana ponuda\").trim(),\n      amount_eur: amountEur,\n      sent_date: sentDate,\n      status: String(src.status || \"Sent\").trim(),\n      followup_stage: Number(src.followup_stage ?? 0) || 0,\n      stop_followups: Boolean(src.stop_followups === true || String(src.stop_followups).toLowerCase() === \"true\"),\n      renewal_date: src.renewal_date ? toIsoDate(src.renewal_date) : \"\",\n      renewal_draft_created: false,\n      thread_id: String(src.thread_id || src.threadId || \"\").trim(),\n      replied_at: \"\",\n      last_draft_at: \"\",\n      draft_id: \"\",\n      notes: String(src.notes || \"\").trim(),\n    },\n  });\n}\n\nreturn out;"
+      }
+    },
+    {
+      "id": "a4-valid-quote",
+      "name": "Valid Quote Payload?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        450,
+        210
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a5-respond-400",
+      "name": "Respond 400 Invalid Quote",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        670,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.validation_error || 'Invalid quote payload' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "a6-sheets-read-existing",
+      "name": "Sheets: Read Existing Quotes",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        670,
+        160
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "a7-deduplicate",
+      "name": "Deduplicate Quote ID / Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        890,
+        160
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $(\"Normalize Quote Fields\").all().map((i) => i.json).filter((q) => q.valid);\nconst existing = $input.all().map((i) => i.json);\n\nconst byQuoteId = new Map();\nconst activeByEmail = new Map();\n\nfor (const row of existing) {\n  if (row.quote_id) byQuoteId.set(String(row.quote_id).trim().toLowerCase(), row);\n  if (row.client_email && String(row.status || \"\").toLowerCase() === \"sent\") {\n    activeByEmail.set(String(row.client_email).trim().toLowerCase(), row);\n  }\n}\n\nconst out = [];\nfor (const q of incoming) {\n  const idKey = q.quote_id.toLowerCase();\n  const emailKey = q.client_email.toLowerCase();\n  const sameId = byQuoteId.get(idKey);\n  const sameActiveEmail = activeByEmail.get(emailKey);\n\n  if (sameId) {\n    const unchanged =\n      Number(sameId.amount_eur || 0) === Number(q.amount_eur || 0) &&\n      String(sameId.service_description || \"\") === String(q.service_description || \"\");\n    out.push({\n      json: {\n        ...q,\n        dedupe_action: unchanged ? \"skip_duplicate\" : \"update\",\n        should_write: !unchanged,\n      },\n    });\n  } else if (sameActiveEmail && q.source === \"gmail_ponuda\" && sameActiveEmail.thread_id && sameActiveEmail.thread_id === q.thread_id) {\n    out.push({\n      json: {\n        ...q,\n        dedupe_action: \"skip_duplicate\",\n        should_write: false,\n      },\n    });\n  } else {\n    out.push({\n      json: {\n        ...q,\n        dedupe_action: \"append\",\n        should_write: true,\n      },\n    });\n  }\n}\n\nreturn out;"
+      }
+    },
+    {
+      "id": "a8-should-write",
+      "name": "Is New or Updated Quote?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1110,
+        160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-write",
+              "leftValue": "={{ $json.should_write }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a9-sheets-upsert",
+      "name": "Sheets: Upsert Quote Pipeline",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1330,
+        130
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "quote_id": "={{ $json.quote_id }}",
+            "client_name": "={{ $json.client_name }}",
+            "client_email": "={{ $json.client_email }}",
+            "company": "={{ $json.company }}",
+            "service_description": "={{ $json.service_description }}",
+            "amount_eur": "={{ $json.amount_eur }}",
+            "sent_date": "={{ $json.sent_date }}",
+            "status": "={{ $json.status }}",
+            "followup_stage": "={{ $json.followup_stage }}",
+            "stop_followups": "={{ $json.stop_followups }}",
+            "renewal_date": "={{ $json.renewal_date }}",
+            "renewal_draft_created": "={{ $json.renewal_draft_created }}",
+            "thread_id": "={{ $json.thread_id }}",
+            "replied_at": "={{ $json.replied_at }}",
+            "last_draft_at": "={{ $json.last_draft_at }}",
+            "draft_id": "={{ $json.draft_id }}",
+            "notes": "={{ $json.notes }}"
+          },
+          "matchingColumns": [
+            "quote_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "a10-respond-200",
+      "name": "Respond 200 Quote Status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1550,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, action: $json.dedupe_action || 'upserted', quote_id: $json.quote_id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "b1-schedule-reply",
+      "name": "Schedule: Reply Check (2h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7-20/2 * * 1-6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b2-sheets-active",
+      "name": "Sheets: Get Open Quotes (B)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        230,
+        600
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "b3-gmail-search-replies",
+      "name": "Gmail: Search Inbox Replies",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        450,
+        600
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 50,
+        "simple": true,
+        "filters": {
+          "q": "in:inbox newer_than:2d -from:me"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "id": "b4-match-replies",
+      "name": "Match Client Replies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        670,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const openQuotes = $(\"Sheets: Get Open Quotes (B)\")\n  .all()\n  .map((i) => i.json)\n  .filter((q) => String(q.status || \"\").toLowerCase() === \"sent\" && String(q.stop_followups || \"\").toLowerCase() !== \"true\");\n\nconst inboxMessages = $input.all().map((i) => i.json);\n\nfunction extractEmail(raw) {\n  if (!raw) return \"\";\n  const m = String(raw).match(/<([^>]+)>/);\n  return (m ? m[1] : String(raw)).trim().toLowerCase();\n}\n\nconst matches = [];\nconst seenQuotes = new Set();\n\nfor (const msg of inboxMessages) {\n  const sender = extractEmail(msg.From || msg.from || \"\");\n  const msgThread = String(msg.threadId || \"\").trim();\n  const msgDate = msg.date ? new Date(msg.date).toISOString() : new Date().toISOString();\n  const snippet = String(msg.snippet || \"\").slice(0, 220);\n\n  for (const q of openQuotes) {\n    if (seenQuotes.has(q.quote_id)) continue;\n    const qEmail = String(q.client_email || \"\").trim().toLowerCase();\n    const qThread = String(q.thread_id || \"\").trim();\n\n    const matchedByThread = Boolean(qThread && msgThread && qThread === msgThread);\n    const matchedByEmail = Boolean(qEmail && sender && qEmail === sender);\n\n    if (matchedByThread || matchedByEmail) {\n      seenQuotes.add(q.quote_id);\n      matches.push({\n        json: {\n          ...q,\n          matched: true,\n          match_reason: matchedByThread ? \"thread_id\" : \"client_email\",\n          status: \"Replied\",\n          stop_followups: true,\n          replied_at: msgDate,\n          reply_snippet: snippet,\n        },\n      });\n    }\n  }\n}\n\nif (matches.length === 0) {\n  return [{ json: { matched: false } }];\n}\nreturn matches;"
+      }
+    },
+    {
+      "id": "b5-if-replied",
+      "name": "Client Replied?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        890,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-replied",
+              "leftValue": "={{ $json.matched }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b6-sheets-mark-replied",
+      "name": "Sheets: Mark Replied & Stop",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1110,
+        570
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "quote_id": "={{ $json.quote_id }}",
+            "status": "Replied",
+            "stop_followups": true,
+            "replied_at": "={{ $json.replied_at }}"
+          },
+          "matchingColumns": [
+            "quote_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "b7-notify-owner-reply",
+      "name": "Gmail: Alert Owner on Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1330,
+        570
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $env.OWNER_EMAIL }}",
+        "subject": "={{ 'Klijent je odgovorio na ponudu ' + $json.quote_id + ' (' + ($json.company || $json.client_name) + ')' }}",
+        "emailType": "text",
+        "message": "={{ 'Pozdrav,\\n\\nKlijent ' + $json.client_name + ' (' + ($json.company || 'bez naziva tvrtke') + ', ' + $json.client_email + ') odgovorio je na ponudu ' + $json.quote_id + ' (' + $json.amount_eur + ' EUR).\\n\\nAutomatski podsjetnici za ovu ponudu su zaustavljeni (status: Replied).\\n\\nSazetak poruke:\\n' + ($json.reply_snippet || 'Otvorite Gmail za cijelu poruku.') + '\\n\\nProvjerite ulaznu postu i odgovorite cim prije.' }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "id": "c1-schedule-daily",
+      "name": "Schedule: Daily 08:30 Mon-Fri",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1020
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c2-sheets-load",
+      "name": "Sheets: Load Quote Pipeline",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        230,
+        1020
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "c3-evaluate-rules",
+      "name": "Evaluate Day 3/7/14 & Renewal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        1020
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((i) => i.json);\nconst now = new Date();\nconst todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());\nconst MS_DAY = 86400000;\n\nfunction daysBetween(isoDate) {\n  if (!isoDate) return null;\n  const d = new Date(isoDate);\n  if (Number.isNaN(d.getTime())) return null;\n  const dUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());\n  return Math.floor((todayUtc - dUtc) / MS_DAY);\n}\n\nfunction daysUntil(isoDate) {\n  const diff = daysBetween(isoDate);\n  return diff === null ? null : -diff;\n}\n\nconst out = [];\n\nfor (const row of rows) {\n  const status = String(row.status || \"\").trim().toLowerCase();\n  const stopped = String(row.stop_followups || \"\").toLowerCase() === \"true\";\n  const stage = Number(row.followup_stage || 0) || 0;\n  const amountEur = Number(row.amount_eur || 0) || 0;\n\n  if (status === \"sent\" && !stopped) {\n    const daysSince = daysBetween(row.sent_date);\n    if (daysSince !== null) {\n      let targetStage = 0;\n      let nextStatus = \"Sent\";\n\n      if (daysSince >= 14 && stage < 3) {\n        targetStage = 3;\n        nextStatus = \"Stale\";\n      } else if (daysSince >= 7 && stage < 2) {\n        targetStage = 2;\n      } else if (daysSince >= 3 && stage < 1) {\n        targetStage = 1;\n      }\n\n      if (targetStage > 0) {\n        out.push({\n          json: {\n            ...row,\n            route_type: \"followup\",\n            days_since_sent: daysSince,\n            target_stage: targetStage,\n            next_status: nextStatus,\n            amount_eur: amountEur,\n            is_high_value_alert: amountEur >= 3000 && (targetStage === 2 || targetStage === 3),\n            draft_timestamp: now.toISOString(),\n          },\n        });\n      }\n    }\n  }\n\n  const renewalDone = String(row.renewal_draft_created || \"\").toLowerCase() === \"true\";\n  if (status === \"won\" && row.renewal_date && !renewalDone) {\n    const untilRenewal = daysUntil(row.renewal_date);\n    if (untilRenewal !== null && untilRenewal >= 25 && untilRenewal <= 32) {\n      out.push({\n        json: {\n          ...row,\n          route_type: \"renewal\",\n          days_until_renewal: untilRenewal,\n          amount_eur: amountEur,\n          draft_timestamp: now.toISOString(),\n        },\n      });\n    }\n  }\n}\n\nreturn out;"
+      }
+    },
+    {
+      "id": "c4-switch-route",
+      "name": "Route: Follow-up or Renewal",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        670,
+        1020
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "followup",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "route-followup",
+                    "leftValue": "={{ $json.route_type }}",
+                    "rightValue": "followup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "renewal",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "route-renewal",
+                    "leftValue": "={{ $json.route_type }}",
+                    "rightValue": "renewal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c5-build-followup-draft",
+      "name": "Build Follow-up Draft Copy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        890,
+        960
+      ],
+      "parameters": {
+        "jsCode": "const senderName = $env.SENDER_NAME || \"Vas tim\";\nconst companyName = $env.SENDER_COMPANY || \"LOGOSOM\";\nconst out = [];\n\nfor (const item of $input.all()) {\n  const q = item.json;\n  const stage = Number(q.target_stage);\n  const firstName = String(q.client_name || \"\").split(\" \")[0] || \"postovani\";\n  const service = q.service_description || \"nasu ponudu\";\n  const amountStr = Number(q.amount_eur || 0).toLocaleString(\"hr-HR\");\n  const ref = q.quote_id || \"\";\n\n  let subject = \"\";\n  let body = \"\";\n\n  if (stage === 1) {\n    subject = \"Ponuda \" + ref + \": jeste li stigli pogledati?\";\n    body =\n      \"Pozdrav \" + firstName + \",\\n\\n\" +\n      \"javljam se kratko vezano za ponudu \" + ref + \" (\" + service + \", \" + amountStr + \" EUR) koju smo poslali \" + q.sent_date + \".\\n\\n\" +\n      \"Jeste li stigli pregledati detalje i treba li vam kakvo dodatno pojasnjenje oko opsega radova ili rokova?\\n\\n\" +\n      \"Lijep pozdrav,\\n\" + senderName + \"\\n\" + companyName;\n  } else if (stage === 2) {\n    subject = \"Pitanja oko ponude \" + ref + \" (\" + service + \")\";\n    body =\n      \"Pozdrav \" + firstName + \",\\n\\n\" +\n      \"proslo je tjedan dana otkako smo poslali ponudu \" + ref + \" za \" + service + \".\\n\\n\" +\n      \"Ako vam je jednostavnije, mozemo proci kroz opcije, rok isporuke ili prilagodbu stavki u kratkom razgovoru od 10 minuta ovaj tjedan.\\n\\n\" +\n      \"Javite samo koji vam termin odgovara ili odgovorite izravno na ovaj email.\\n\\n\" +\n      \"Lijep pozdrav,\\n\" + senderName + \"\\n\" + companyName;\n  } else {\n    subject = \"Zatvaramo li ponudu \" + ref + \" za sada?\";\n    body =\n      \"Pozdrav \" + firstName + \",\\n\\n\" +\n      \"ne zelim vam zatrpavati postu, pa se javljam zadnji put oko ponude \" + ref + \" (\" + service + \").\\n\\n\" +\n      \"Pretpostavljam da projekt trenutno nije u prvom planu ili ste se odlucili za drugo rjesenje. Ponudu cu za sada oznaciti kao neaktivnu, a ako se okolnosti promijene, slobodno se javite bilo kada i rado cemo je osvjeziti.\\n\\n\" +\n      \"Svako dobro,\\n\" + senderName + \"\\n\" + companyName;\n  }\n\n  out.push({\n    json: {\n      ...q,\n      draft_subject: subject,\n      draft_body: body,\n    },\n  });\n}\n\nreturn out;"
+      }
+    },
+    {
+      "id": "c6-gmail-create-draft",
+      "name": "Gmail: Create Follow-up Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1110,
+        960
+      ],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.draft_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.draft_body }}",
+        "options": {
+          "sendTo": "={{ $json.client_email }}",
+          "threadId": "={{ $json.thread_id || undefined }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "id": "c7-sheets-update-stage",
+      "name": "Sheets: Update Follow-up Stage",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1330,
+        960
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "quote_id": "={{ $('Build Follow-up Draft Copy').item.json.quote_id }}",
+            "followup_stage": "={{ $('Build Follow-up Draft Copy').item.json.target_stage }}",
+            "status": "={{ $('Build Follow-up Draft Copy').item.json.next_status }}",
+            "last_draft_at": "={{ $('Build Follow-up Draft Copy').item.json.draft_timestamp }}",
+            "draft_id": "={{ $json.id || '' }}"
+          },
+          "matchingColumns": [
+            "quote_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "c8-if-high-value",
+      "name": "High-Value (>= 3000 EUR)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1550,
+        960
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-high-value",
+              "leftValue": "={{ $('Build Follow-up Draft Copy').item.json.is_high_value_alert }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c9-alert-high-value",
+      "name": "Alert Owner: High-Value Risk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1770,
+        930
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.OWNER_ALERT_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event: 'high_value_quote_at_risk', quote_id: $('Build Follow-up Draft Copy').item.json.quote_id, client: $('Build Follow-up Draft Copy').item.json.client_name, company: $('Build Follow-up Draft Copy').item.json.company, amount_eur: $('Build Follow-up Draft Copy').item.json.amount_eur, stage: $('Build Follow-up Draft Copy').item.json.target_stage, days_since_sent: $('Build Follow-up Draft Copy').item.json.days_since_sent, text: 'Prioritetna ponuda bez odgovora: ' + $('Build Follow-up Draft Copy').item.json.quote_id + ' (' + $('Build Follow-up Draft Copy').item.json.amount_eur + ' EUR, ' + ($('Build Follow-up Draft Copy').item.json.company || $('Build Follow-up Draft Copy').item.json.client_name) + '). Nacrt za Dan ' + ($('Build Follow-up Draft Copy').item.json.target_stage === 2 ? '7' : '14') + ' ceka u Gmail Skicama.' }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "c10-build-renewal-draft",
+      "name": "Build Annual Renewal Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        890,
+        1130
+      ],
+      "parameters": {
+        "jsCode": "const senderName = $env.SENDER_NAME || \"Vas tim\";\nconst companyName = $env.SENDER_COMPANY || \"LOGOSOM\";\nconst out = [];\n\nfor (const item of $input.all()) {\n  const q = item.json;\n  const firstName = String(q.client_name || \"\").split(\" \")[0] || \"postovani\";\n  const service = q.service_description || \"godisnji ugovor\";\n  const subject = \"Podsjetnik za obnovu: \" + service + \" (\" + q.renewal_date + \")\";\n  const body =\n    \"Pozdrav \" + firstName + \",\\n\\n\" +\n    \"blizi se godisnji termin obnove za \" + service + \" (datum: \" + q.renewal_date + \").\\n\\n\" +\n    \"Javljam se na vrijeme da provjerimo jeste li zadovoljni dosadasnjom suradnjom i zelite li da pripremimo obnovu pod istim uvjetima ili s dodatnim opsegom.\\n\\n\" +\n    \"Lijep pozdrav,\\n\" + senderName + \"\\n\" + companyName;\n\n  out.push({\n    json: {\n      ...q,\n      draft_subject: subject,\n      draft_body: body,\n    },\n  });\n}\n\nreturn out;"
+      }
+    },
+    {
+      "id": "c11-gmail-renewal-draft",
+      "name": "Gmail: Create Renewal Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1110,
+        1130
+      ],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.draft_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.draft_body }}",
+        "options": {
+          "sendTo": "={{ $json.client_email }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "id": "c12-sheets-log-renewal",
+      "name": "Sheets: Log Renewal Draft",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1330,
+        1130
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "quote_id": "={{ $('Build Annual Renewal Draft').item.json.quote_id }}",
+            "renewal_draft_created": true,
+            "last_draft_at": "={{ $('Build Annual Renewal Draft').item.json.draft_timestamp }}"
+          },
+          "matchingColumns": [
+            "quote_id"
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "d1-schedule-digest",
+      "name": "Schedule: Owner Digest 08:45",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1450
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "45 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d2-manual-demo",
+      "name": "Manual Trigger: Demo Digest",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1590
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d3-sheets-digest-read",
+      "name": "Sheets: Read Pipeline Digest",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        230,
+        1510
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.QUOTE_PIPELINE_SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quote_Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "id": "d4-compile-summary",
+      "name": "Compile Pipeline Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        1510
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((i) => i.json);\nconst todayPrefix = new Date().toISOString().slice(0, 10);\n\nlet openCount = 0;\nlet openValueEur = 0;\nlet repliedCount = 0;\nlet staleCount = 0;\nconst draftsToday = [];\nconst highValueOpen = [];\n\nfor (const r of rows) {\n  const status = String(r.status || \"\").trim().toLowerCase();\n  const amount = Number(r.amount_eur || 0) || 0;\n  const lastDraft = String(r.last_draft_at || \"\");\n\n  if (status === \"sent\") {\n    openCount += 1;\n    openValueEur += amount;\n    if (amount >= 3000) {\n      highValueOpen.push(r.quote_id + \" (\" + (r.company || r.client_name) + \", \" + amount.toLocaleString(\"hr-HR\") + \" EUR)\");\n    }\n  } else if (status === \"replied\") {\n    repliedCount += 1;\n  } else if (status === \"stale\") {\n    staleCount += 1;\n  }\n\n  if (lastDraft.startsWith(todayPrefix)) {\n    draftsToday.push(\n      \"- \" + r.quote_id + \" | \" + (r.company || r.client_name) + \" | \" + amount.toLocaleString(\"hr-HR\") + \" EUR | faza \" + (r.followup_stage || \"obnova\")\n    );\n  }\n}\n\nconst hasActivity = draftsToday.length > 0 || openCount > 0;\nconst subject =\n  \"Dnevni pregled ponuda (\" + todayPrefix + \"): \" +\n  draftsToday.length + \" novih nacrta, \" +\n  openValueEur.toLocaleString(\"hr-HR\") + \" EUR aktivno\";\n\nconst lines = [\n  \"Dobro jutro,\",\n  \"\",\n  \"Pregled otvorenih ponuda na dan \" + todayPrefix + \":\",\n  \"- Aktivne ponude (Sent): \" + openCount + \" (ukupno \" + openValueEur.toLocaleString(\"hr-HR\") + \" EUR)\",\n  \"- Novi nacrti u Gmail Skicama danas: \" + draftsToday.length,\n  \"- Klijenti koji su odgovorili (Replied): \" + repliedCount,\n  \"- Neaktivne ponude nakon Dana 14 (Stale): \" + staleCount,\n  \"\",\n];\n\nif (draftsToday.length > 0) {\n  lines.push(\"Nacrti spremni za pregled i slanje u Gmail Drafts:\");\n  lines.push(...draftsToday);\n  lines.push(\"\");\n}\n\nif (highValueOpen.length > 0) {\n  lines.push(\"Prioritetne ponude (>= 3.000 EUR) bez odgovora:\");\n  for (const hv of highValueOpen) lines.push(\"- \" + hv);\n  lines.push(\"\");\n}\n\nlines.push(\"Otvorite Gmail Skice (https://mail.google.com/mail/u/0/#drafts), pregledajte nacrte i kliknite Posalji.\");\n\nif (!hasActivity) return [];\n\nreturn [\n  {\n    json: {\n      has_activity: hasActivity,\n      drafts_today_count: draftsToday.length,\n      open_count: openCount,\n      open_value_eur: openValueEur,\n      summary_subject: subject,\n      summary_body: lines.join(\"\\n\"),\n    },\n  },\n];"
+      }
+    },
+    {
+      "id": "d6-gmail-owner-summary",
+      "name": "Gmail: Send Owner Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        670,
+        1510
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $env.OWNER_EMAIL }}",
+        "subject": "={{ $json.summary_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.summary_body }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook: Log Quote": {
+      "main": [
+        [
+          {
+            "node": "Normalize Quote Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger: Sent Ponuda": {
+      "main": [
+        [
+          {
+            "node": "Normalize Quote Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Quote Fields": {
+      "main": [
+        [
+          {
+            "node": "Valid Quote Payload?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Quote Payload?": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Read Existing Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Invalid Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Read Existing Quotes": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate Quote ID / Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate Quote ID / Email": {
+      "main": [
+        [
+          {
+            "node": "Is New or Updated Quote?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New or Updated Quote?": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Upsert Quote Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 Quote Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Upsert Quote Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Quote Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: Reply Check (2h)": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Get Open Quotes (B)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Get Open Quotes (B)": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Search Inbox Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Search Inbox Replies": {
+      "main": [
+        [
+          {
+            "node": "Match Client Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Client Replies": {
+      "main": [
+        [
+          {
+            "node": "Client Replied?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Replied?": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Mark Replied & Stop",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Sheets: Mark Replied & Stop": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Alert Owner on Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: Daily 08:30 Mon-Fri": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Load Quote Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Load Quote Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Day 3/7/14 & Renewal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Day 3/7/14 & Renewal": {
+      "main": [
+        [
+          {
+            "node": "Route: Follow-up or Renewal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: Follow-up or Renewal": {
+      "main": [
+        [
+          {
+            "node": "Build Follow-up Draft Copy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Annual Renewal Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Follow-up Draft Copy": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Create Follow-up Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Create Follow-up Draft": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Update Follow-up Stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Update Follow-up Stage": {
+      "main": [
+        [
+          {
+            "node": "High-Value (>= 3000 EUR)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High-Value (>= 3000 EUR)?": {
+      "main": [
+        [
+          {
+            "node": "Alert Owner: High-Value Risk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build Annual Renewal Draft": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Create Renewal Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Create Renewal Draft": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Log Renewal Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: Owner Digest 08:45": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Read Pipeline Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger: Demo Digest": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Read Pipeline Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Read Pipeline Digest": {
+      "main": [
+        [
+          {
+            "node": "Compile Pipeline Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile Pipeline Summary": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Send Owner Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

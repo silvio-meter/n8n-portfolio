@@ -1,0 +1,117 @@
+{
+  "sheetName": "Quote_Pipeline",
+  "description": "Master Google Sheet for LOGOSOM Quote Follow-up & Pipeline Automation (WF9).",
+  "columns": [
+    {
+      "name": "quote_id",
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "example": "PON-2026-101"
+    },
+    {
+      "name": "client_name",
+      "type": "string",
+      "required": true,
+      "example": "Marko Horvat"
+    },
+    {
+      "name": "client_email",
+      "type": "email",
+      "required": true,
+      "example": "marko.horvat@example.hr"
+    },
+    {
+      "name": "company",
+      "type": "string",
+      "required": false,
+      "example": "Horvat Gradnja d.o.o."
+    },
+    {
+      "name": "service_description",
+      "type": "string",
+      "required": true,
+      "example": "PVC i ALU stolarija (14 otvora)"
+    },
+    {
+      "name": "amount_eur",
+      "type": "number",
+      "required": true,
+      "example": 8450
+    },
+    {
+      "name": "sent_date",
+      "type": "date (YYYY-MM-DD)",
+      "required": true,
+      "example": "2026-12-16"
+    },
+    {
+      "name": "status",
+      "type": "enum",
+      "allowed": [
+        "Sent",
+        "Replied",
+        "Won",
+        "Lost",
+        "Stale"
+      ],
+      "default": "Sent"
+    },
+    {
+      "name": "followup_stage",
+      "type": "integer",
+      "allowed": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "default": 0,
+      "note": "0=none, 1=Day 3, 2=Day 7, 3=Day 14"
+    },
+    {
+      "name": "stop_followups",
+      "type": "boolean",
+      "default": false,
+      "note": "Automatically set true when client replies"
+    },
+    {
+      "name": "renewal_date",
+      "type": "date (YYYY-MM-DD)",
+      "required": false,
+      "example": "2027-01-18"
+    },
+    {
+      "name": "renewal_draft_created",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "thread_id",
+      "type": "string",
+      "required": false,
+      "note": "Gmail threadId for reply matching and threaded drafts"
+    },
+    {
+      "name": "replied_at",
+      "type": "datetime (ISO 8601)",
+      "required": false
+    },
+    {
+      "name": "last_draft_at",
+      "type": "datetime (ISO 8601)",
+      "required": false
+    },
+    {
+      "name": "draft_id",
+      "type": "string",
+      "required": false,
+      "note": "Last created Gmail Draft ID"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+quote_id,client_name,client_email,company,service_description,amount_eur,sent_date,status,followup_stage,stop_followups,renewal_date,renewal_draft_created,thread_id,replied_at,last_draft_at,draft_id,notes
+PON-2026-101,Marko Horvat,marko.horvat@example.hr,Horvat Gradnja d.o.o.,PVC i ALU stolarija za obiteljsku kucu (14 otvora),8450,2026-12-16,Sent,0,false,,,18c9a1b2c3d4e501,,,,Prioritetna ponuda za ugradnju u veljaci
+PON-2026-102,Ivana Kovac,ivana@eko-solari-primjer.hr,Kovac Nekretnine,Fotonaponska elektrana 10 kW kljuc u ruke,13800,2026-12-12,Sent,1,false,,,18c9a1b2c3d4e502,,2026-12-15T08:30:12Z,r-9012,Ceka potvrdu za sufinanciranje
+PON-2026-103,Tomislav Babic,tbabic@example.hr,Privatni investitor,Kompletna adaptacija stana 68 m2 (Osijek),22400,2026-12-05,Sent,2,false,,,18c9a1b2c3d4e503,,2026-12-12T08:30:44Z,r-9044,Dan 14 zatvaranje petlje
+PON-2026-104,Petra Novak,petra.novak@primjer-b2b.hr,Novak Metal d.o.o.,Izrada i montaza inox ograde i nadstresnice,4900,2026-12-14,Replied,1,true,,,18c9a1b2c3d4e504,2026-12-17T10:15:00Z,2026-12-17T08:30:05Z,r-9055,Klijentica trazila manju izmjenu nacrta
+PON-2026-105,Luka Juric,luka@juric-servis.hr,Juric Logistika d.o.o.,Godisnje odrzavanje klimatizacije i dizalice topline,1950,2026-01-18,Won,0,true,2027-01-18,false,18c9a1b2c3d4e505,,,,Godišnja obnova 30 dana prije isteka

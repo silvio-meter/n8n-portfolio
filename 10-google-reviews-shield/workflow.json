@@ -1,0 +1,1574 @@
+{
+  "name": "Google Reviews + Negative Feedback Shield (04)",
+  "nodes": [
+    {
+      "id": "sticky-1",
+      "name": "Sticky: Step 1 Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        10
+      ],
+      "parameters": {
+        "width": 1560,
+        "height": 140,
+        "color": 4,
+        "content": "## 1. Provjera podobnosti, 90d deduplikacija i 1-klik upitnik zadovoljstva\n- Svaki dan u 10:00 (ili novi posao preko webhooka) provjerava završene usluge (1 do 3 dana).\n- Nikada ne pita istog klijenta dvaput unutar 90 dana i poštuje odjavu (opt_out).\n- Šalje kratki email s 1-klik ocjenom (1 do 5 zvjezdica) BEZ javnog Google linka."
+      }
+    },
+    {
+      "id": "sticky-2",
+      "name": "Sticky: Step 2 Shield",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        495
+      ],
+      "parameters": {
+        "width": 2060,
+        "height": 135,
+        "color": 5,
+        "content": "## 2. Filter zadovoljstva: Sretan put (4-5) ili Zaštita od loših ocjena (1-3)\n- Ocjena 4 ili 5: zahvalna stranica s izravnim gumbom za Google recenziju i zapis u tablicu (happy_sent_google_link).\n- Ocjena 1, 2 ili 3: privatni obrazac za komentar (BEZ Google linka), hitna dojava vlasniku (Email + opcijski Slack/WhatsApp webhook) i pripremljen Gmail nacrt isprike (nikad se ne šalje automatski)."
+      }
+    },
+    {
+      "id": "sticky-3",
+      "name": "Sticky: Private Comment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        1085
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 130,
+        "color": 3,
+        "content": "## Privatni komentar klijenta\n- Kada nezadovoljan klijent pošalje komentar iz obrasca, sprema se u Google tablicu i odmah prosljeđuje vlasniku na email."
+      }
+    },
+    {
+      "id": "sticky-4",
+      "name": "Sticky: Step 3 Reminders",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        1230
+      ],
+      "parameters": {
+        "width": 1120,
+        "height": 115,
+        "color": 6,
+        "content": "## 3. Jednokratni podsjetnik nakon 3 dana i tjedni sažetak\n- U 11:00 šalje nježan podsjetnik samo jednom ako klijent nije kliknuo u 3 dana (nikad spam).\n- Svakog ponedjeljka u 08:30 šalje tjedni izvještaj vlasniku i upisuje ga u karticu Tjedni_Sazetak."
+      }
+    },
+    {
+      "id": "a1-schedule",
+      "name": "Schedule: Daily 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a2-settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "business_name",
+              "value": "={{ $env.BUSINESS_NAME || 'Vas Obrt' }}",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "owner_email",
+              "value": "={{ $env.OWNER_EMAIL || 'owner@example.com' }}",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "google_review_url",
+              "value": "={{ $env.GOOGLE_REVIEW_URL || 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review' }}",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "webhook_base_url",
+              "value": "={{ $env.WEBHOOK_BASE_URL || 'https://n8n.example.com' }}",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "token_salt",
+              "value": "={{ $env.REVIEW_TOKEN_SALT || 'change-me-in-env' }}",
+              "type": "string"
+            },
+            {
+              "id": "s6",
+              "name": "window_days_min",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "s7",
+              "name": "window_days_max",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "s8",
+              "name": "dedup_days",
+              "value": 90,
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a3-read-sheet",
+      "name": "Read Jobs Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "a4-filter",
+      "name": "Filter Eligible & Dedup 90d",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "jsCode": "// Filter eligible completed jobs, enforce 90-day deduplication & opt-out, build 1-click rating links\nconst cfg = $('Settings').first().json;\nconst rows = $input.all().map((item, idx) => ({ ...item.json, _rowIndex: idx + 2 }));\n\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst todayMid = new Date(tzNow.getFullYear(), tzNow.getMonth(), tzNow.getDate());\n\nconst minDays = Number(cfg.window_days_min ?? 1);\nconst maxDays = Number(cfg.window_days_max ?? 3);\nconst dedupDays = Number(cfg.dedup_days ?? 90);\nconst webhookBase = String(cfg.webhook_base_url || 'https://n8n.example.com').replace(/\\/$/, '');\nconst businessName = String(cfg.business_name || 'Vas Obrt');\n\nfunction parseYmd(val) {\n  if (!val) return null;\n  const m = String(val).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!m) return null;\n  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));\n}\n\nfunction diffDays(d) {\n  return Math.floor((todayMid.getTime() - d.getTime()) / 86400000);\n}\n\nfunction makeToken(jobId, email) {\n  const raw = jobId + ':' + email.toLowerCase() + ':' + (cfg.token_salt || 'review-shield-salt');\n  let h = 2166136261;\n  for (let i = 0; i < raw.length; i++) {\n    h ^= raw.charCodeAt(i);\n    h = Math.imul(h, 16777619);\n  }\n  return 'tok_' + (h >>> 0).toString(16).padStart(8, '0');\n}\n\n// 1) Build 90-day deduplication set and opt-out set by normalized email\nconst recentEmails = new Set();\nconst optedOutEmails = new Set();\n\nfor (const r of rows) {\n  const em = String(r.email || '').trim().toLowerCase();\n  if (!em) continue;\n  const opt = String(r.opt_out || '').trim().toUpperCase();\n  if (opt === 'DA' || opt === 'YES' || opt === 'TRUE' || opt === '1') {\n    optedOutEmails.add(em);\n  }\n  const sentAt = parseYmd(r.check_sent_at || r.vrijeme_slanja);\n  if (sentAt && diffDays(sentAt) >= 0 && diffDays(sentAt) < dedupDays) {\n    recentEmails.add(em);\n  }\n}\n\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;\nconst results = [];\n\nfor (const r of rows) {\n  const status = String(r.status || '').trim().toLowerCase();\n  if (status && status !== 'pending') continue;\n\n  const svcDate = parseYmd(r.datum_usluge);\n  if (!svcDate) continue;\n  const age = diffDays(svcDate);\n  if (age < minDays || age > maxDays) continue;\n\n  const jobId = String(r.id_posla || '').trim();\n  const clientName = String(r.ime_klijenta || 'Klijent').trim();\n  const service = String(r.usluga || 'usluga').trim();\n  const email = String(r.email || '').trim().toLowerCase();\n  const opt = String(r.opt_out || '').trim().toUpperCase();\n\n  if (opt === 'DA' || opt === 'YES' || opt === 'TRUE' || opt === '1' || optedOutEmails.has(email)) {\n    continue;\n  }\n\n  const validEmail = emailRe.test(email);\n  if (validEmail && recentEmails.has(email)) {\n    continue;\n  }\n\n  const token = makeToken(jobId, email || 'invalid');\n  const rateUrl = (stars) =>\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&rating=' + stars;\n  const optOutUrl =\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&action=optout';\n\n  const htmlBody = [\n    '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1e293b;line-height:1.5;\">',\n    '<p>Poštovani ' + clientName + ',</p>',\n    '<p>Hvala Vam na ukazanom povjerenju za uslugu: <strong>' + service + '</strong> (' + String(r.datum_usluge || '') + ').</p>',\n    '<p>Kako biste ocijenili svoje iskustvo s nama? Dovoljan je jedan klik:</p>',\n    '<div style=\"margin:22px 0;text-align:center;\">',\n    [1, 2, 3, 4, 5].map((n) => {\n      const bg = n >= 4 ? '#16a34a' : (n === 3 ? '#f59e0b' : '#dc2626');\n      return '<a href=\"' + rateUrl(n) + '\" style=\"display:inline-block;margin:4px;padding:11px 16px;background:' + bg + ';color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;\">' + n + ' &#9733;</a>';\n    }).join(''),\n    '</div>',\n    '<p style=\"font-size:13px;color:#475569;\">Vaš odgovor pomaže nam da budemo još bolji.</p>',\n    '<p>Srdačan pozdrav,<br/><strong>' + businessName + '</strong></p>',\n    '<p style=\"font-size:11px;color:#94a3b8;margin-top:24px;\">Ako ne želite primati ovakve poruke, možete se odjaviti <a href=\"' + optOutUrl + '\" style=\"color:#64748b;\">ovdje</a>.</p>',\n    '</div>'\n  ].join('');\n\n  if (validEmail) {\n    recentEmails.add(email);\n  }\n\n  results.push({\n    json: {\n      id_posla: jobId,\n      ime_klijenta: clientName,\n      email,\n      datum_usluge: String(r.datum_usluge || ''),\n      usluga: service,\n      kontakt_valjan: validEmail,\n      token,\n      sent_at_zagreb: tzNow.toISOString().slice(0, 19).replace('T', ' '),\n      email_subject: businessName + ': Kako ste zadovoljni uslugom (' + service + ')?',\n      email_html: htmlBody,\n      owner_email: cfg.owner_email\n    }\n  });\n}\n\nreturn results;\n"
+      }
+    },
+    {
+      "id": "a5-if-email",
+      "name": "Valid Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c-email",
+              "leftValue": "={{ $json.kontakt_valjan }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a6-send-check",
+      "name": "Send Satisfaction Check",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        180
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "html",
+        "message": "={{ $json.email_html }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "a7-mark-sent",
+      "name": "Mark Sheet: Check Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        180
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $('Filter Eligible & Dedup 90d').item.json.id_posla }}",
+            "status": "check_sent",
+            "token": "={{ $('Filter Eligible & Dedup 90d').item.json.token }}",
+            "check_sent_at": "={{ $('Filter Eligible & Dedup 90d').item.json.sent_at_zagreb }}",
+            "reminder_sent": "NE"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "a8-alert-invalid",
+      "name": "Alert Owner: Invalid Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        310
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.owner_email }}",
+        "subject": "=Potrebna provjera emaila za posao {{ $json.id_posla }}",
+        "emailType": "text",
+        "message": "=Za posao {{ $json.id_posla }} ({{ $json.ime_klijenta }}, usluga: {{ $json.usluga }}) email adresa nedostaje ili nije ispravna: '{{ $json.email }}'. Provjerite redak u Google tablici Recenzije."
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "a9-mark-check",
+      "name": "Mark Sheet: Needs Check",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        310
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $('Filter Eligible & Dedup 90d').item.json.id_posla }}",
+            "status": "needs_check",
+            "napomena": "Nedostaje ili nije ispravan email"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "a10-wh-job",
+      "name": "Webhook: Job Completed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        385
+      ],
+      "webhookId": "review-job-completed",
+      "parameters": {
+        "path": "review-job-completed",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "a11-norm-job",
+      "name": "Normalize Webhook Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        385
+      ],
+      "parameters": {
+        "jsCode": "// Normalize incoming webhook payload for a completed job\nconst body = $input.first().json.body || $input.first().json || {};\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst ymd = tzNow.toISOString().slice(0, 10);\n\nconst jobId = String(body.id_posla || ('R-' + Date.now().toString().slice(-6))).trim();\nconst clientName = String(body.ime_klijenta || '').trim();\nconst email = String(body.email || '').trim().toLowerCase();\nconst service = String(body.usluga || 'Obavljena usluga').trim();\nconst serviceDate = String(body.datum_usluge || ymd).trim();\n\nreturn [{\n  json: {\n    id_posla: jobId,\n    ime_klijenta: clientName || 'Nepoznato',\n    email,\n    datum_usluge: serviceDate,\n    usluga: service,\n    status: 'pending',\n    opt_out: 'NE',\n    token: '',\n    check_sent_at: '',\n    reminder_sent: 'NE',\n    reminder_sent_at: '',\n    ocjena: '',\n    rated_at: '',\n    komentar_klijenta: '',\n    napomena: 'Dodano preko webhooka'\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "a12-append-job",
+      "name": "Append Job to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        385
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "a13-resp-job",
+      "name": "Respond: Job Queued",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        385
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, id_posla: $('Normalize Webhook Job').item.json.id_posla, status: 'queued' }) }}"
+      }
+    },
+    {
+      "id": "b1-wh-rating",
+      "name": "Webhook: Rating Click",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        740
+      ],
+      "webhookId": "review-rating",
+      "parameters": {
+        "path": "review-rating",
+        "httpMethod": "GET",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "b2-read-rating",
+      "name": "Read Sheet (Rating)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        740
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b3-validate",
+      "name": "Validate Rating & Build Views",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        740
+      ],
+      "parameters": {
+        "jsCode": "// Validate 1-click rating link and build Happy Path (4-5) or Shield Path (1-3) outputs\nconst query = $('Webhook: Rating Click').first().json.query || {};\nconst rows = $input.all().map((i) => i.json);\n\nconst businessName = $env.BUSINESS_NAME || 'Vas Obrt';\nconst googleReviewUrl = $env.GOOGLE_REVIEW_URL || 'https://g.page/r/YOUR_GOOGLE_PLACE_ID/review';\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\nconst ownerAlertWebhook = $env.OWNER_ALERT_WEBHOOK_URL || '';\nconst webhookBase = ($env.WEBHOOK_BASE_URL || 'https://n8n.example.com').replace(/\\/$/, '');\n\nconst jobId = String(query.job_id || '').trim();\nconst token = String(query.token || '').trim();\nconst action = String(query.action || '').trim().toLowerCase();\nconst rating = Number(query.rating || 0);\n\nconst row = rows.find((r) => String(r.id_posla || '').trim() === jobId) || {};\nconst tokenMatch = !row.token || String(row.token).trim() === token;\n\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst ratedAt = tzNow.toISOString().slice(0, 19).replace('T', ' ');\n\nconst clientName = String(row.ime_klijenta || 'Klijent').trim();\nconst clientEmail = String(row.email || '').trim();\nconst service = String(row.usluga || 'usluga').trim();\n\nconst isOptOut = action === 'optout';\nconst isHappy = !isOptOut && tokenMatch && rating >= 4 && rating <= 5;\nconst isShield = !isOptOut && tokenMatch && rating >= 1 && rating <= 3;\n\nconst happyHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Hvala na ocjeni!</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;text-align:center;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:24px;color:#15803d;\">Hvala Vam na odličnoj ocjeni!</h1>',\n  '<p style=\"font-size:16px;color:#334155;\">Drago nam je što ste bili zadovoljni uslugom (' + service + '). Ako imate 30 sekundi, kratka Google recenzija puno znači našem poslovanju.</p>',\n  '<a href=\"' + googleReviewUrl + '\" style=\"display:inline-block;margin:24px 0 12px;padding:14px 26px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:700;font-size:16px;\">Ostavite Google recenziju</a>',\n  '<p style=\"font-size:13px;color:#64748b;\">Hvala Vam, ' + businessName + '</p>',\n  '</div></body></html>'\n].join('');\n\nconst feedbackActionUrl = webhookBase + '/webhook/review-feedback';\nconst shieldHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Hvala na povratnoj informaciji</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:540px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:22px;color:#0f172a;\">Žao nam je što iskustvo nije bilo savršeno</h1>',\n  '<p style=\"font-size:15px;color:#334155;\">Hvala Vam na iskrenoj ocjeni (' + rating + '/5). Vlasnik je već obaviješten i osobno će Vam se javiti kako bismo sve riješili.</p>',\n  '<form method=\"POST\" action=\"' + feedbackActionUrl + '\" style=\"margin-top:20px;\">',\n  '<input type=\"hidden\" name=\"job_id\" value=\"' + jobId + '\" />',\n  '<input type=\"hidden\" name=\"token\" value=\"' + token + '\" />',\n  '<input type=\"hidden\" name=\"rating\" value=\"' + rating + '\" />',\n  '<label style=\"display:block;font-weight:600;margin-bottom:8px;\">Što možemo popraviti? (neobavezno)</label>',\n  '<textarea name=\"comment\" rows=\"4\" style=\"width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:14px;\" placeholder=\"Napišite kratki komentar izravno vlasniku...\"></textarea>',\n  '<button type=\"submit\" style=\"margin-top:14px;padding:12px 22px;background:#0f172a;color:#ffffff;border:none;border-radius:8px;font-weight:700;cursor:pointer;\">Pošalji vlasniku</button>',\n  '</form>',\n  '</div></body></html>'\n].join('');\n\nconst optOutHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Odjava potvrđena</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;text-align:center;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:22px;\">Odjava je spremljena</h1>',\n  '<p style=\"color:#475569;\">Više Vam nećemo slati poruke za ocjenjivanje usluge. Hvala Vam i srdačan pozdrav.</p>',\n  '</div></body></html>'\n].join('');\n\nconst apologySubject = 'Osobna isprika i rješenje: ' + service + ' (' + businessName + ')';\nconst apologyBody = [\n  'Poštovani ' + clientName + ',',\n  '',\n  'vidio sam Vašu ocjenu (' + rating + '/5) za našu uslugu \"' + service + '\" i iskreno mi je žao što niste bili u potpunosti zadovoljni.',\n  '',\n  'Vaše zadovoljstvo mi je najvažnije i volio bih to osobno ispraviti. Možete li mi kratko odgovoriti na ovaj email ili napisati kada Vam odgovara kratki telefonski poziv?',\n  '',\n  'Srdačan pozdrav,',\n  businessName\n].join('\\n');\n\nconst ownerAlertSubject = 'HITNO: Niska ocjena (' + rating + '/5) od klijenta ' + clientName;\nconst ownerAlertText = [\n  'Klijent je dao nisku ocjenu putem 1-klik provjere zadovoljstva (Google link NIJE prikazan).',\n  '',\n  'Posao ID: ' + jobId,\n  'Klijent: ' + clientName,\n  'Email: ' + (clientEmail || 'nije upisan'),\n  'Usluga: ' + service,\n  'Ocjena: ' + rating + '/5',\n  'Vrijeme: ' + ratedAt,\n  '',\n  'U Gmailu (Drafts / Nacrti) već je pripremljen nacrt osobne isprike. Pregledajte ga i pošaljite klijentu.'\n].join('\\n');\n\nreturn [{\n  json: {\n    id_posla: jobId,\n    ime_klijenta: clientName,\n    email: clientEmail,\n    usluga: service,\n    rating,\n    rated_at: ratedAt,\n    is_happy: isHappy,\n    is_opt_out: isOptOut,\n    is_shield: isShield,\n    happy_html: happyHtml,\n    shield_html: shieldHtml,\n    opt_out_html: optOutHtml,\n    owner_email: ownerEmail,\n    owner_alert_webhook_url: ownerAlertWebhook,\n    owner_alert_subject: ownerAlertSubject,\n    owner_alert_text: ownerAlertText,\n    apology_subject: apologySubject,\n    apology_body: apologyBody,\n    google_review_url: googleReviewUrl\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "b4-if-happy",
+      "name": "Happy Rating (4-5)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        740
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c-happy",
+              "leftValue": "={{ $json.is_happy }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b5-resp-happy",
+      "name": "Respond: Google Review Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        650
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.happy_html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b6-mark-happy",
+      "name": "Mark Sheet: Happy Link Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1140,
+        650
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $('Validate Rating & Build Views').item.json.id_posla }}",
+            "status": "happy_sent_google_link",
+            "ocjena": "={{ $('Validate Rating & Build Views').item.json.rating }}",
+            "rated_at": "={{ $('Validate Rating & Build Views').item.json.rated_at }}"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b7-if-optout",
+      "name": "Is Opt-Out?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        845
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c-optout",
+              "leftValue": "={{ $json.is_opt_out }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b8-mark-optout",
+      "name": "Mark Sheet: Opted Out",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1140,
+        965
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $('Validate Rating & Build Views').item.json.id_posla }}",
+            "opt_out": "DA",
+            "status": "opted_out",
+            "rated_at": "={{ $('Validate Rating & Build Views').item.json.rated_at }}"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b9-resp-optout",
+      "name": "Respond: Opt-Out Confirmed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        965
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('Validate Rating & Build Views').item.json.opt_out_html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b10-resp-shield",
+      "name": "Respond: Private Feedback Form",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        790
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('Validate Rating & Build Views').item.json.shield_html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b11-alert-email",
+      "name": "Alert Owner: Urgent Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1380,
+        720
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Validate Rating & Build Views').item.json.owner_email }}",
+        "subject": "={{ $('Validate Rating & Build Views').item.json.owner_alert_subject }}",
+        "emailType": "text",
+        "message": "={{ $('Validate Rating & Build Views').item.json.owner_alert_text }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "b12-alert-webhook",
+      "name": "Alert Owner: Slack/WA Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        850
+      ],
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Validate Rating & Build Views').item.json.owner_alert_webhook_url || 'https://hooks.example.com/owner-alert' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $('Validate Rating & Build Views').item.json.owner_alert_subject + ' | ' + $('Validate Rating & Build Views').item.json.usluga + ' (' + $('Validate Rating & Build Views').item.json.ime_klijenta + ')' }) }}"
+      }
+    },
+    {
+      "id": "b13-draft-apology",
+      "name": "Draft Apology Email (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1620,
+        720
+      ],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $('Validate Rating & Build Views').item.json.apology_subject }}",
+        "emailType": "text",
+        "message": "={{ $('Validate Rating & Build Views').item.json.apology_body }}",
+        "options": {
+          "sendTo": "={{ $('Validate Rating & Build Views').item.json.email }}"
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "b14-mark-shield",
+      "name": "Mark Sheet: Owner Alerted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1860,
+        720
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $('Validate Rating & Build Views').item.json.id_posla }}",
+            "status": "unhappy_owner_alerted",
+            "ocjena": "={{ $('Validate Rating & Build Views').item.json.rating }}",
+            "rated_at": "={{ $('Validate Rating & Build Views').item.json.rated_at }}",
+            "napomena": "Vlasnik obaviješten i pripremljen Gmail nacrt isprike"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b15-wh-comment",
+      "name": "Webhook: Private Comment",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1100
+      ],
+      "webhookId": "review-feedback",
+      "parameters": {
+        "path": "review-feedback",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "b16-fmt-comment",
+      "name": "Format Client Comment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1100
+      ],
+      "parameters": {
+        "jsCode": "// Parse private feedback comment submitted by an unhappy client\nconst body = $input.first().json.body || $input.first().json || {};\nconst jobId = String(body.job_id || '').trim();\nconst rating = String(body.rating || '').trim();\nconst comment = String(body.comment || '').trim().slice(0, 2000);\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\n\nconst thankYouHtml = [\n  '<!DOCTYPE html><html lang=\"hr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">',\n  '<title>Komentar zaprimljen</title></head>',\n  '<body style=\"font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:40px 16px;\">',\n  '<div style=\"max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:32px;text-align:center;\">',\n  '<h1 style=\"margin:0 0 12px;font-size:22px;color:#0f172a;\">Hvala Vam na komentaru</h1>',\n  '<p style=\"color:#475569;\">Vaša poruka je proslijeđena izravno vlasniku. Javit ćemo Vam se u najkraćem roku.</p>',\n  '</div></body></html>'\n].join('');\n\nreturn [{\n  json: {\n    id_posla: jobId,\n    rating,\n    komentar_klijenta: comment || '(bez dodatnog teksta)',\n    owner_email: ownerEmail,\n    owner_subject: 'Komentar klijenta za posao ' + jobId + ' (ocjena ' + rating + '/5)',\n    owner_text: 'Klijent je ostavio privatni komentar nakon niske ocjene:\\n\\nPosao ID: ' + jobId + '\\nOcjena: ' + rating + '/5\\nKomentar:\\n' + (comment || '(prazno)'),\n    thank_you_html: thankYouHtml\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "b17-save-comment",
+      "name": "Save Comment to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        1100
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $json.id_posla }}",
+            "komentar_klijenta": "={{ $json.komentar_klijenta }}"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "b18-email-comment",
+      "name": "Forward Comment to Owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        1100
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Format Client Comment').item.json.owner_email }}",
+        "subject": "={{ $('Format Client Comment').item.json.owner_subject }}",
+        "emailType": "text",
+        "message": "={{ $('Format Client Comment').item.json.owner_text }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "b19-resp-comment",
+      "name": "Respond: Comment Saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1100
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('Format Client Comment').item.json.thank_you_html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "c1-sched-rem",
+      "name": "Schedule: Daily 11:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1380
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c2-read-rem",
+      "name": "Read Sheet (Reminders)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        1380
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "c3-filter-rem",
+      "name": "Filter 3d Unclicked (1x)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1380
+      ],
+      "parameters": {
+        "jsCode": "// Select rows that received initial check >= 3 days ago, have not clicked, and have never received a reminder\nconst rows = $input.all().map((i) => i.json);\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst todayMid = new Date(tzNow.getFullYear(), tzNow.getMonth(), tzNow.getDate());\n\nconst reminderAfterDays = Number($env.REMINDER_AFTER_DAYS || 3);\nconst maxReminderWindowDays = 10;\nconst businessName = $env.BUSINESS_NAME || 'Vas Obrt';\nconst webhookBase = ($env.WEBHOOK_BASE_URL || 'https://n8n.example.com').replace(/\\/$/, '');\n\nfunction parseYmd(val) {\n  if (!val) return null;\n  const m = String(val).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!m) return null;\n  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));\n}\n\nconst out = [];\nfor (const r of rows) {\n  const status = String(r.status || '').trim().toLowerCase();\n  const remSent = String(r.reminder_sent || '').trim().toUpperCase();\n  const optOut = String(r.opt_out || '').trim().toUpperCase();\n\n  if (status !== 'check_sent') continue;\n  if (remSent === 'DA' || remSent === 'YES' || remSent === 'TRUE') continue;\n  if (optOut === 'DA' || optOut === 'YES' || optOut === 'TRUE') continue;\n\n  const sentDate = parseYmd(r.check_sent_at);\n  if (!sentDate) continue;\n  const age = Math.floor((todayMid.getTime() - sentDate.getTime()) / 86400000);\n  if (age < reminderAfterDays || age > maxReminderWindowDays) continue;\n\n  const jobId = String(r.id_posla || '').trim();\n  const token = String(r.token || '').trim();\n  const clientName = String(r.ime_klijenta || 'Klijent').trim();\n  const service = String(r.usluga || 'usluga').trim();\n  const email = String(r.email || '').trim();\n  if (!email) continue;\n\n  const rateUrl = (stars) =>\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&rating=' + stars;\n  const optOutUrl =\n    webhookBase + '/webhook/review-rating?job_id=' + encodeURIComponent(jobId) + '&token=' + encodeURIComponent(token) + '&action=optout';\n\n  const htmlBody = [\n    '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1e293b;line-height:1.5;\">',\n    '<p>Poštovani ' + clientName + ',</p>',\n    '<p>Samo kratki, jednokratni podsjetnik: ako imate 10 sekundi, puno bi nam značila Vaša ocjena za uslugu <strong>' + service + '</strong>:</p>',\n    '<div style=\"margin:20px 0;text-align:center;\">',\n    [1, 2, 3, 4, 5].map((n) => {\n      const bg = n >= 4 ? '#16a34a' : (n === 3 ? '#f59e0b' : '#dc2626');\n      return '<a href=\"' + rateUrl(n) + '\" style=\"display:inline-block;margin:4px;padding:10px 15px;background:' + bg + ';color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;\">' + n + ' &#9733;</a>';\n    }).join(''),\n    '</div>',\n    '<p style=\"font-size:13px;color:#475569;\">Više Vam nećemo slati podsjetnike za ovu uslugu. Hvala Vam!</p>',\n    '<p>Srdačan pozdrav,<br/><strong>' + businessName + '</strong></p>',\n    '<p style=\"font-size:11px;color:#94a3b8;margin-top:20px;\"><a href=\"' + optOutUrl + '\" style=\"color:#64748b;\">Odjava s poruka</a></p>',\n    '</div>'\n  ].join('');\n\n  out.push({\n    json: {\n      id_posla: jobId,\n      email,\n      reminder_sent_at: tzNow.toISOString().slice(0, 19).replace('T', ' '),\n      email_subject: 'Kratki podsjetnik: kako ste zadovoljni uslugom (' + businessName + ')?',\n      email_html: htmlBody\n    }\n  });\n}\n\nreturn out;\n"
+      }
+    },
+    {
+      "id": "c4-send-rem",
+      "name": "Send Gentle Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        1380
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "html",
+        "message": "={{ $json.email_html }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "c5-mark-rem",
+      "name": "Mark Sheet: Reminder Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        1380
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_posla": "={{ $('Filter 3d Unclicked (1x)').item.json.id_posla }}",
+            "reminder_sent": "DA",
+            "reminder_sent_at": "={{ $('Filter 3d Unclicked (1x)').item.json.reminder_sent_at }}"
+          },
+          "matchingColumns": [
+            "id_posla"
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "c6-sched-wk",
+      "name": "Schedule: Weekly Mon 08:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1515
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c7-read-wk",
+      "name": "Read Sheet (Weekly)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        1515
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Recenzije"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "c8-build-wk",
+      "name": "Build Weekly Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1515
+      ],
+      "parameters": {
+        "jsCode": "// Build weekly review & feedback shield metrics for the last 7 days\nconst rows = $input.all().map((i) => i.json);\nconst now = new Date();\nconst tzNow = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Zagreb' }));\nconst weekEnd = tzNow.toISOString().slice(0, 10);\nconst weekStartDate = new Date(tzNow.getTime() - 7 * 86400000);\nconst weekStart = weekStartDate.toISOString().slice(0, 10);\n\nconst businessName = $env.BUSINESS_NAME || 'Vas Obrt';\nconst ownerEmail = $env.OWNER_EMAIL || 'owner@example.com';\n\nfunction inLast7Days(val) {\n  if (!val) return false;\n  const s = String(val).trim().slice(0, 10);\n  return s >= weekStart && s <= weekEnd;\n}\n\nlet checksSent = 0;\nlet happyCount = 0;\nlet shieldedCount = 0;\nlet remindersSent = 0;\nlet optOuts = 0;\nlet ratingSum = 0;\nlet ratingCount = 0;\n\nfor (const r of rows) {\n  if (inLast7Days(r.check_sent_at)) checksSent++;\n  if (inLast7Days(r.reminder_sent_at)) remindersSent++;\n  if (inLast7Days(r.rated_at)) {\n    const st = String(r.status || '').trim().toLowerCase();\n    if (st === 'happy_sent_google_link') happyCount++;\n    if (st === 'unhappy_owner_alerted') shieldedCount++;\n    if (st === 'opted_out') optOuts++;\n    const num = Number(r.ocjena);\n    if (num >= 1 && num <= 5) {\n      ratingSum += num;\n      ratingCount++;\n    }\n  }\n}\n\nconst avgRating = ratingCount > 0 ? (ratingSum / ratingCount).toFixed(2) : 'N/A';\n\nconst summaryText = [\n  'Tjedni sažetak sustava za Google recenzije (' + weekStart + ' do ' + weekEnd + ')',\n  'Tvrtka: ' + businessName,\n  '',\n  'Poslano 1-klik provjera zadovoljstva: ' + checksSent,\n  'Poslano jednokratnih podsjetnika (nakon 3 dana): ' + remindersSent,\n  'Pozitivne ocjene (4 ili 5, poslan Google link): ' + happyCount,\n  'Zaštićene niske ocjene (1 do 3, dojava vlasniku + nacrt isprike): ' + shieldedCount,\n  'Odjave: ' + optOuts,\n  'Prosječna ocjena tjedna: ' + avgRating\n].join('\\n');\n\nreturn [{\n  json: {\n    tjedan_od: weekStart,\n    tjedan_do: weekEnd,\n    poslano_provjera: checksSent,\n    poslano_podsjetnika: remindersSent,\n    pozitivne_google_link: happyCount,\n    zasticene_niske_ocjene: shieldedCount,\n    odjave: optOuts,\n    prosjecna_ocjena: avgRating,\n    owner_email: ownerEmail,\n    email_subject: businessName + ': Tjedni sažetak Google recenzija (' + weekStart + ' do ' + weekEnd + ')',\n    email_text: summaryText\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "c9-email-wk",
+      "name": "Email Weekly Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        1515
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.owner_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email_text }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "c10-log-wk",
+      "name": "Log Weekly Summary",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        1515
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Tjedni_Sazetak"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tjedan_od": "={{ $('Build Weekly Summary').item.json.tjedan_od }}",
+            "tjedan_do": "={{ $('Build Weekly Summary').item.json.tjedan_do }}",
+            "poslano_provjera": "={{ $('Build Weekly Summary').item.json.poslano_provjera }}",
+            "poslano_podsjetnika": "={{ $('Build Weekly Summary').item.json.poslano_podsjetnika }}",
+            "pozitivne_google_link": "={{ $('Build Weekly Summary').item.json.pozitivne_google_link }}",
+            "zasticene_niske_ocjene": "={{ $('Build Weekly Summary').item.json.zasticene_niske_ocjene }}",
+            "odjave": "={{ $('Build Weekly Summary').item.json.odjave }}",
+            "prosjecna_ocjena": "={{ $('Build Weekly Summary').item.json.prosjecna_ocjena }}"
+          }
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule: Daily 10:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Jobs Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Jobs Sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter Eligible & Dedup 90d",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Eligible & Dedup 90d": {
+      "main": [
+        [
+          {
+            "node": "Valid Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Satisfaction Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Owner: Invalid Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Satisfaction Check": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheet: Check Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Owner: Invalid Email": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheet: Needs Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Job Completed": {
+      "main": [
+        [
+          {
+            "node": "Normalize Webhook Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Webhook Job": {
+      "main": [
+        [
+          {
+            "node": "Append Job to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Job to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond: Job Queued",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Rating Click": {
+      "main": [
+        [
+          {
+            "node": "Read Sheet (Rating)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheet (Rating)": {
+      "main": [
+        [
+          {
+            "node": "Validate Rating & Build Views",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Rating & Build Views": {
+      "main": [
+        [
+          {
+            "node": "Happy Rating (4-5)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Happy Rating (4-5)?": {
+      "main": [
+        [
+          {
+            "node": "Respond: Google Review Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Opt-Out?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond: Google Review Page": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheet: Happy Link Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Opt-Out?": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheet: Opted Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Private Feedback Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sheet: Opted Out": {
+      "main": [
+        [
+          {
+            "node": "Respond: Opt-Out Confirmed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond: Private Feedback Form": {
+      "main": [
+        [
+          {
+            "node": "Alert Owner: Urgent Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Owner: Slack/WA Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Owner: Urgent Email": {
+      "main": [
+        [
+          {
+            "node": "Draft Apology Email (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Apology Email (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheet: Owner Alerted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Private Comment": {
+      "main": [
+        [
+          {
+            "node": "Format Client Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Client Comment": {
+      "main": [
+        [
+          {
+            "node": "Save Comment to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Comment to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Forward Comment to Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward Comment to Owner": {
+      "main": [
+        [
+          {
+            "node": "Respond: Comment Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: Daily 11:00": {
+      "main": [
+        [
+          {
+            "node": "Read Sheet (Reminders)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheet (Reminders)": {
+      "main": [
+        [
+          {
+            "node": "Filter 3d Unclicked (1x)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter 3d Unclicked (1x)": {
+      "main": [
+        [
+          {
+            "node": "Send Gentle Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Gentle Reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheet: Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule: Weekly Mon 08:30": {
+      "main": [
+        [
+          {
+            "node": "Read Sheet (Weekly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sheet (Weekly)": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Summary": {
+      "main": [
+        [
+          {
+            "node": "Email Weekly Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Weekly Summary": {
+      "main": [
+        [
+          {
+            "node": "Log Weekly Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "logosom"
+    },
+    {
+      "name": "google-reviews"
+    },
+    {
+      "name": "feedback-shield"
+    }
+  ]
+}

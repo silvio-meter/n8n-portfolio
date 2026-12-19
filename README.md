@@ -5,7 +5,7 @@
 ![Workflows: 8](https://img.shields.io/badge/Workflows-8-2ea44f)
 ![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
 
-Eight production-grade n8n workflows built for real small-business operations, Customer Success, sales operations and AI evaluation, plus a shared global error handler. Workflows 01 to 05 were built, unit-tested and live-tested on a real n8n instance with Google Sheets and Gmail. Workflows 06 to 08 ship with test data and curl test scenarios.
+Ten production-grade n8n workflows built for real small-business operations, Customer Success, sales operations and AI evaluation, plus a shared global error handler. Workflows 01 to 05 were built, unit-tested and live-tested on a real n8n instance with Google Sheets and Gmail. Workflows 06 to 10 ship with test data and curl test scenarios.
 
 Hrvatska verzija: [README.hr.md](README.hr.md)
 
@@ -21,6 +21,8 @@ Hrvatska verzija: [README.hr.md](README.hr.md)
 | 06 | [RAG knowledge base and support ticket assistant](06-rag-support-assistant/) | Support teams answer the same questions by hand and miss documented answers | n8n, Supabase pgvector retrieval, grounded answer drafting with citations, confidence threshold, Slack escalation | Replies are Gmail drafts only, low confidence goes to a human |
 | 07 | [B2B CRM lead enrichment, ICP scoring and routing](07-b2b-crm-lead-enrichment/) | Sales spends time on poor-fit leads and enriches CRM records by hand | Webhook intake, honeypot, dedup by lead key, website signals, LLM ICP scoring with strict JSON and rule caps, HubSpot upsert, Google Sheets log, tier routing | Deterministic fallback without LLM, Slack brief and Gmail drafts only, nothing sent to leads |
 | 08 | [Meeting-to-action and client follow-up pipeline](08-meeting-to-action-followup/) | Decisions and action items from meetings get lost | Transcript intake, dedup by meeting key, LLM extraction with strict JSON, Notion pages and tasks, Google Sheets log, Slack summary with risk escalation | Deterministic fallback without LLM, client follow-ups are Gmail drafts only |
+| 09 | [Quote follow-up and pipeline automation](09-quote-followup-pipeline/) | Sent quotes are forgotten and never followed up | Webhook and Gmail label intake, dedup, reply detection every 2 hours, Day 3, 7 and 14 reminders, high-value alerts, annual renewal tracking, owner morning digest (38 nodes) | No AI cost, reminders are Gmail drafts only |
+| 10 | [Google reviews with negative feedback shield](10-google-reviews-shield/) | Happy customers rarely leave reviews and unhappy ones go public | Daily schedule and job-done webhook, 90-day dedup, opt-out check, 1-click satisfaction rating, 4 and 5 stars to Google, 1 to 3 stars to a private form with owner alert, one reminder, weekly digest (46 nodes) | No AI cost, apology replies are Gmail drafts only |
 
 The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) and can be linked to every workflow.
 
@@ -49,6 +51,12 @@ The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](0
 
 ### [08. Meeting-to-action and client follow-up pipeline](08-meeting-to-action-followup/)
 ![08. Meeting-to-action and client follow-up pipeline](docs/screenshots/08-meeting-to-action-followup.png)
+
+### [09. Quote follow-up and pipeline automation](09-quote-followup-pipeline/)
+![09. Quote follow-up and pipeline automation](docs/screenshots/09-quote-followup-pipeline.png)
+
+### [10. Google reviews with negative feedback shield](10-google-reviews-shield/)
+![10. Google reviews with negative feedback shield](docs/screenshots/10-google-reviews-shield.png)
 
 ## Engineering standards
 
