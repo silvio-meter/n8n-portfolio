@@ -1,0 +1,4 @@
+*.sh linguist-vendored
+test-data/*.sh linguist-vendored
+**/test-data/*.sh linguist-vendored
+*.json linguist-detectable=true

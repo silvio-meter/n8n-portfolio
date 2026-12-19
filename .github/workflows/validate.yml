@@ -1,0 +1,98 @@
+name: Validate Workflows
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON workflows, connections, typography and secrets
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+
+          errors = []
+          wf_count = 0
+          json_count = 0
+
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+
+          for p in tracked:
+              if not os.path.isfile(p):
+                  continue
+
+              if p.endswith(".json"):
+                  json_count += 1
+                  try:
+                      with open(p, "r", encoding="utf-8") as fh:
+                          data = json.load(fh)
+                  except Exception as exc:
+                      errors.append(f"Invalid JSON in {p}: {exc}")
+                      continue
+
+                  base = os.path.basename(p)
+                  if base in ("workflow.json", "error-workflow.json"):
+                      wf_count += 1
+                      if not isinstance(data.get("nodes"), list) or not isinstance(data.get("connections"), dict):
+                          errors.append(f"Missing nodes or connections in {p}")
+                      else:
+                          node_names = {
+                              n.get("name")
+                              for n in data["nodes"]
+                              if isinstance(n, dict) and n.get("name")
+                          }
+                          for src, conns in data["connections"].items():
+                              if src not in node_names:
+                                  errors.append(f"{p}: connection source '{src}' not found in nodes")
+                              for _ctype, outputs in (conns or {}).items():
+                                  for group in (outputs or []):
+                                      for target in (group or []):
+                                          tname = target.get("node")
+                                          if tname and tname not in node_names:
+                                              errors.append(f"{p}: connection target '{tname}' not found in nodes")
+
+              if p.endswith((".md", ".json")):
+                  with open(p, "r", encoding="utf-8") as fh:
+                      txt = fh.read()
+                  if "\u2014" in txt or "\u2013" in txt:
+                      errors.append(f"Em/en dash found in {p}")
+
+              if not p.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")):
+                  try:
+                      with open(p, "r", encoding="utf-8") as fh:
+                          txt = fh.read()
+                  except UnicodeDecodeError:
+                      continue
+                  secret_re = re.compile(
+                      r"(?<![A-Za-z0-9_])("
+                      r"sk-[A-Za-z0-9_-]{20,}"
+                      r"|ghp_[A-Za-z0-9]{20,}"
+                      r"|gho_[A-Za-z0-9]{20,}"
+                      r"|xoxb-[A-Za-z0-9-]{20,}"
+                      r"|xoxp-[A-Za-z0-9-]{20,}"
+                      r"|re_[A-Za-z0-9]{20,}"
+                      r"|AIza[0-9A-Za-z_-]{30,}"
+                      r")"
+                  )
+                  match = secret_re.search(txt)
+                  if match:
+                      errors.append(f"Possible hardcoded secret in {p}: {match.group(0)[:8]}...")
+
+          print(f"Validated {wf_count} workflows and {json_count} JSON files across {len(tracked)} tracked files.")
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+          print("All checks passed.")
+          PY

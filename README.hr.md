@@ -1,5 +1,10 @@
 # n8n portfelj
 
+[![Validate](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml/badge.svg)](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Workflows: 8](https://img.shields.io/badge/Workflows-8-2ea44f)
+![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
+
 Osam n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success, prodaju i evaluaciju AI modela, uz zajednički globalni workflow za greške. Workflowi 01 do 05 izrađeni su, pokriveni testovima i testirani uživo na stvarnoj n8n instanci s Google Sheets i Gmailom. Workflowi 06 do 08 dolaze s testnim podacima i curl testnim scenarijima.
 
 English version: [README.md](README.md)
@@ -63,6 +68,13 @@ Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workfl
 5. Prvo pokreni ručni okidač s testnim podacima, provjeri tablicu i inbox, pa tek onda uključi raspored.
 
 Svaka mapa ima vlastiti README.md (engleski) i README.hr.md (hrvatski) s detaljima.
+
+## Kontakt / Suradnja
+
+Trebate prilagođene n8n workflowe, RAG sustave ili CRM automatizaciju za svoj tim?
+
+- Studio: [LOGOSOM](https://logosom.hr)
+- LinkedIn: [Silvio Meter](https://www.linkedin.com/in/silviometer/)
 
 ## Licenca
 

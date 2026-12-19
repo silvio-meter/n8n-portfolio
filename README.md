@@ -1,5 +1,10 @@
 # n8n Portfolio
 
+[![Validate](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml/badge.svg)](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Workflows: 8](https://img.shields.io/badge/Workflows-8-2ea44f)
+![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
+
 Eight production-grade n8n workflows built for real small-business operations, Customer Success, sales operations and AI evaluation, plus a shared global error handler. Workflows 01 to 05 were built, unit-tested and live-tested on a real n8n instance with Google Sheets and Gmail. Workflows 06 to 08 ship with test data and curl test scenarios.
 
 Hrvatska verzija: [README.hr.md](README.hr.md)
@@ -63,6 +68,13 @@ The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](0
 5. Run the manual trigger first with the test data, check the sheet and your inbox, and only then activate any schedule.
 
 Each folder has its own README.md (English) and README.hr.md (Croatian) with details.
+
+## Contact / Work With Me
+
+Need custom n8n workflows, RAG pipelines, or CRM automation for your team?
+
+- Studio: [LOGOSOM](https://logosom.hr)
+- LinkedIn: [Silvio Meter](https://www.linkedin.com/in/silviometer/)
 
 ## License
 
