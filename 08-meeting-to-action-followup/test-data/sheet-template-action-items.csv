@@ -1,0 +1,4 @@
+meeting_key,meeting_date,account_name,title,owner,owner_type,due_date,priority,status,context
+2026-12-18-acme-cloud-onboarding-kickoff-4f19a2c1,2026-12-18,Acme Cloud,Send SAML SSO metadata XML and user CSV export,Elena Vuk,client,2026-12-22,High,To Do,Required before staging tenant configuration begins.
+2026-12-18-acme-cloud-onboarding-kickoff-4f19a2c1,2026-12-18,Acme Cloud,Provision staging workspace and share test credentials,Luka Novak,us,2026-12-24,High,To Do,Dependent on receiving SSO metadata from Acme Cloud.
+2026-12-19-weekly-cs-delivery-sync-9a7c0e33,2026-12-19,Internal,Publish updated webhook retry guide to internal docs,Maya Chen,us,2026-12-23,Medium,To Do,Helps implementation engineers troubleshoot client timeout alerts.

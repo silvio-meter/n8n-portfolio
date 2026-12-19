@@ -1,0 +1,17 @@
+{
+  "meeting_id": "mtg-internal-ops-standup-20261219",
+  "meeting_title": "Weekly CS and Delivery Ops Standup",
+  "meeting_date": "2026-12-19",
+  "meeting_type": "internal",
+  "client_name": "",
+  "client_email": "",
+  "account_name": "Internal",
+  "attendees": [
+    "Maya Chen",
+    "Luka Novak",
+    "Petra Maric"
+  ],
+  "recording_url": "https://zoom.example.com/rec/internal-ops-standup-51",
+  "source": "zoom",
+  "transcript": "[00:00:15] Maya Chen: Quick weekly sync on active implementations and support handoffs.\n[00:01:40] Petra Maric: Three accounts finished staging UAT this week. Support ticket volume on the new CSV importer dropped by 40 percent.\n[00:03:20] Luka Novak: We decided to standardize all new client webhooks on the v2 JSON payload starting Monday 2026-12-21.\n[00:05:10] Maya Chen: Petra, can you update the onboarding checklist template in Notion to reflect the v2 payload by 2026-12-22?\n[00:06:00] Petra Maric: Yes, I will update the Notion template and post a short note in the delivery channel by 2026-12-22.\n[00:07:30] Luka Novak: I will archive the deprecated v1 Postman collection and add the v2 curl examples by 2026-12-23.\n[00:08:50] Maya Chen: Do we need engineering sign-off before deprecating v1 for existing Enterprise tenants?\n[00:09:40] Luka Novak: Yes, let us keep that as an open question for Tuesday's product review."
+}

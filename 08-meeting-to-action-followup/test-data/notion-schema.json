@@ -1,0 +1,94 @@
+{
+  "notion_api_version": "2022-06-28",
+  "databases": {
+    "meetings_database": {
+      "env_var": "NOTION_MEETINGS_DB_ID",
+      "description": "Stores one structured Meeting Notes page per processed transcript.",
+      "properties": {
+        "Title": {
+          "type": "title"
+        },
+        "Account": {
+          "type": "rich_text"
+        },
+        "Meeting Key": {
+          "type": "rich_text"
+        },
+        "Date": {
+          "type": "date"
+        },
+        "Type": {
+          "type": "select",
+          "options": [
+            "Client",
+            "Internal"
+          ]
+        },
+        "Sentiment": {
+          "type": "select",
+          "options": [
+            "positive",
+            "neutral",
+            "at_risk"
+          ]
+        },
+        "Executive Summary": {
+          "type": "rich_text"
+        },
+        "Decisions": {
+          "type": "rich_text"
+        },
+        "Open Questions": {
+          "type": "rich_text"
+        },
+        "Recording URL": {
+          "type": "url"
+        }
+      }
+    },
+    "action_items_database": {
+      "env_var": "NOTION_TASKS_DB_ID",
+      "description": "Stores one Task page per extracted action item, linked back to the meeting via Meeting Key.",
+      "properties": {
+        "Title": {
+          "type": "title"
+        },
+        "Owner": {
+          "type": "rich_text"
+        },
+        "Owner Type": {
+          "type": "select",
+          "options": [
+            "us",
+            "client"
+          ]
+        },
+        "Due Date": {
+          "type": "date"
+        },
+        "Priority": {
+          "type": "select",
+          "options": [
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        "Status": {
+          "type": "select",
+          "options": [
+            "To Do",
+            "In Progress",
+            "Done"
+          ]
+        },
+        "Account": {
+          "type": "rich_text"
+        },
+        "Meeting Key": {
+          "type": "rich_text"
+        }
+      }
+    }
+  }
+}

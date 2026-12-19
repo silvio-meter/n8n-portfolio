@@ -1,0 +1,18 @@
+{
+  "meeting_id": "mtg-veridian-qbr-20261219",
+  "meeting_title": "Veridian Retail Q4 Business Review",
+  "meeting_date": "2026-12-19",
+  "meeting_type": "client",
+  "client_name": "Marcus Weber",
+  "client_email": "m.weber@veridian-example.com",
+  "account_name": "Veridian Retail",
+  "attendees": [
+    "Maya Chen",
+    "Luka Novak",
+    "Marcus Weber",
+    "Hannah Klein"
+  ],
+  "recording_url": "https://meet.example.com/recordings/veridian-qbr-q4",
+  "source": "google_meet",
+  "transcript": "[00:00:20] Maya Chen: Thanks for joining the Q4 review Marcus and Hannah. Let us walk through adoption metrics and open delivery items.\n[00:02:15] Marcus Weber: Honestly, we need to address the warehouse sync delays first. Our inventory numbers have been two hours behind for ten days and store managers are losing trust in the dashboard.\n[00:04:50] Hannah Klein: We are also behind schedule on the custom ERP connector. If this slips past 2027-01-10, our leadership team will pause the Q1 expansion and reconsider renewal.\n[00:07:10] Luka Novak: Understood, this is our top priority. We identified a rate-limit bottleneck in the batch worker and agreed to deploy a dedicated queue for Veridian by 2026-12-22.\n[00:09:30] Maya Chen: I will send a written root-cause summary and daily progress updates every afternoon until the sync latency is under five minutes.\n[00:11:45] Marcus Weber: We also need a clear escalation contact over the holiday week. Can you confirm who is on call between December 24 and December 31?\n[00:13:05] Luka Novak: I will confirm the exact on-call rotation and share direct escalation contacts by 2026-12-21.\n[00:14:40] Hannah Klein: Please also schedule a technical checkpoint with our ERP architect on 2026-12-23 so we can sign off on the staging fix."
+}

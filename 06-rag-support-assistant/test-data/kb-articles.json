@@ -1,0 +1,30 @@
+[
+  {
+    "doc_id": "kb-billing-invoices",
+    "title": "Billing, VAT Invoices, and Duplicate Charge Refunds",
+    "category": "billing",
+    "source_url": "https://help.example.com/articles/billing-invoices-refunds",
+    "content_markdown": "# Billing, VAT Invoices, and Duplicate Charge Refunds\n\n## Downloading PDF and VAT Invoices\nWorkspace admins can download PDF invoices at any time under **Settings > Billing > Invoice History**. To include your company legal name, billing address, and EU VAT ID on future invoices, update **Billing Details** before the renewal date. If you need a VAT ID added retroactively to an invoice issued within the last 30 days, contact support with the invoice number and VAT ID.\n\n## Payment Failures and Grace Period\nWhen a recurring card charge fails, we retry automatically after 24 hours, 72 hours, and 7 days. Your workspace remains active during the 7-day grace period. Updating your card under **Settings > Billing > Payment Method** clears the past-due banner immediately.\n\n## Duplicate Charges and Refund Policy\nAnnual plans are eligible for a full refund within 14 days of purchase. Monthly plans can be canceled at any time to stop the next renewal. If you see a duplicate charge on your statement, first check whether one entry is a temporary bank authorization hold (usually cleared within 3 to 5 business days). Confirmed duplicate charges are refunded within 2 business days once verified by our billing team."
+  },
+  {
+    "doc_id": "kb-custom-domain-dns",
+    "title": "Connecting a Custom Domain and Troubleshooting SSL",
+    "category": "technical",
+    "source_url": "https://help.example.com/articles/custom-domain-dns",
+    "content_markdown": "# Connecting a Custom Domain and Troubleshooting SSL\n\n## Required DNS Records\nTo map a custom domain to your workspace, add the following DNS records at your registrar:\n- Root domain (@): **A record** pointing to `198.51.100.42`\n- Subdomain (www): **CNAME record** pointing to `proxy.example.com`\n\nRemove any conflicting AAAA (IPv6) records or old parking A records on the root domain, as they prevent SSL certificate issuance.\n\n## Cloudflare Proxy Warning\nIf you manage DNS through Cloudflare, set both the root A record and the www CNAME record to **DNS only (gray cloud)** during initial domain verification and SSL provisioning. Leaving Cloudflare orange-cloud proxy enabled blocks our Let's Encrypt HTTP-01 challenge and causes SSL status to stay stuck on \"Pending\".\n\n## Propagation and Auto-Renewal\nDNS changes typically propagate in 15 to 60 minutes, though some registrars cache TTLs for up to 24 hours. Once verified, TLS certificates are issued automatically and renewed 30 days before expiration."
+  },
+  {
+    "doc_id": "kb-sso-2fa-access",
+    "title": "SAML 2.0 SSO and 2FA Login Troubleshooting",
+    "category": "account_access",
+    "source_url": "https://help.example.com/articles/sso-2fa-troubleshooting",
+    "content_markdown": "# SAML 2.0 SSO and 2FA Login Troubleshooting\n\n## Common SAML 2.0 Errors\n- **Error SAML_004 (Invalid Audience or ACS URL)**: Verify that your Identity Provider (Okta, Microsoft Entra ID, Google Workspace) uses the exact ACS URL `https://app.example.com/auth/saml/callback` and Entity ID `https://app.example.com/auth/saml/metadata`.\n- **Error SAML_009 (Certificate Expired)**: Rotate the X.509 signing certificate under **Settings > Security > Single Sign-On**. Uploading a new certificate takes effect immediately without logging out active sessions.\n- **User Not Provisioned**: Enable Just-in-Time (JIT) provisioning or invite the user's exact IdP email address first.\n\n## Emergency Admin Bypass\nWorkspace owners always keep an emergency password + 2FA bypass link at `https://app.example.com/login/owner-recovery` in case an IdP misconfiguration locks out the team.\n\n## Lost 2FA Authenticator Device\nUse one of the 10 single-use recovery codes saved during 2FA setup. If all recovery codes are lost, a workspace admin can reset 2FA for a member under **Settings > Members**. Solo workspace owners must pass identity verification with our security team before 2FA is reset."
+  },
+  {
+    "doc_id": "kb-api-webhooks",
+    "title": "API Rate Limits, Retries, and Webhook Signature Verification",
+    "category": "api_webhooks",
+    "source_url": "https://help.example.com/articles/api-webhooks-rate-limits",
+    "content_markdown": "# API Rate Limits, Retries, and Webhook Signature Verification\n\n## REST API Rate Limits\nAPI tokens are rate-limited per workspace:\n- **Standard plan**: 120 requests per minute (burst up to 200)\n- **Business plan**: 600 requests per minute (burst up to 1,000)\n\nWhen a limit is exceeded, the API returns HTTP `429 Too Many Requests` with a `Retry-After` header in seconds. Use exponential backoff with jitter and respect `Retry-After`.\n\n## Webhook Delivery and Retries\nOutgoing webhooks must return a `2xx` HTTP status within 5 seconds. Failed deliveries (timeouts or `5xx` responses) are retried up to 6 times over 24 hours using exponential backoff. After 20 consecutive failures, the webhook endpoint is automatically paused and workspace admins receive an email alert.\n\n## Verifying Webhook Signatures\nEvery webhook request includes an `X-Signature-256` header containing an HMAC-SHA256 hex digest of the raw request body signed with your webhook secret. Always compute the HMAC over the raw bytes before JSON parsing and use a constant-time comparison function to prevent timing attacks."
+  }
+]

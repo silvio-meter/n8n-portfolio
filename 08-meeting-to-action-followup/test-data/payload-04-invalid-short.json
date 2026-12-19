@@ -1,0 +1,13 @@
+{
+  "meeting_id": "mtg-bad-payload-004",
+  "meeting_title": "Hi",
+  "meeting_date": "2026-12-19",
+  "meeting_type": "client",
+  "client_name": "Test User",
+  "client_email": "not-an-email",
+  "account_name": "Broken Payload Co",
+  "attendees": [],
+  "recording_url": "",
+  "source": "webhook",
+  "transcript": "Too short."
+}

@@ -1,6 +1,6 @@
 # n8n portfelj
 
-Pet n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success i evaluaciju AI modela, uz zajednički globalni workflow za greške. Svaki je izrađen, pokriven testovima i testiran uživo na stvarnoj n8n instanci s Google Sheets i Gmailom.
+Osam n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success, prodaju i evaluaciju AI modela, uz zajednički globalni workflow za greške. Workflowi 01 do 05 izrađeni su, pokriveni testovima i testirani uživo na stvarnoj n8n instanci s Google Sheets i Gmailom. Workflowi 06 do 08 dolaze s testnim podacima i curl testnim scenarijima.
 
 English version: [README.md](README.md)
 
@@ -13,8 +13,11 @@ English version: [README.md](README.md)
 | 03 | [AI eval harness](03-ai-eval-harness/) | Odabir AI modela po osjećaju umjesto po brojkama | Rubrika iz tablice, 3 modela kandidata, determinističke provjere u kodu, slijepi AI sudac, ponderirane ocjene | Tvrdo ograničenje max_cases, samo ručno pokretanje |
 | 04 | [3D ispis: narudžbe i red za ispis](04-lume-orders-print-queue/) | Mala radionica ručno prati narudžbe, cijene i vrijeme ispisa | Validacija narudžbi, izračun cijene, dostave i filamenta, red bez duplikata, dnevni pregled | Bez AI troška, mailovi kupcima samo kao nacrti |
 | 05 | [Radar oglasa za posao](05-job-ad-radar/) | Ručno pregledavanje oglasa svako jutro | 3 javna API-ja, otpornost na pad izvora, filteri po pojmovima, lokaciji i plaći, bez duplikata | Bez AI troška, najviše 8 linkova, šalje samo vlasniku, šuti kad nema novog |
+| 06 | [RAG baza znanja i asistent za support tikete](06-rag-support-assistant/) | Podrška ručno odgovara na ista pitanja i propušta dokumentirane odgovore | n8n, pretraga u Supabase pgvector, nacrt odgovora s izvorima, prag pouzdanosti, eskalacija u Slack | Odgovori samo kao Gmail nacrti, niska pouzdanost ide čovjeku |
+| 07 | [B2B obogaćivanje leadova u CRM-u, ICP ocjena i usmjeravanje](07-b2b-crm-lead-enrichment/) | Prodaja troši vrijeme na loše leadove i ručno dopunjuje CRM | Webhook, honeypot, bez duplikata po ključu, signali s weba firme, AI ICP ocjena sa strogim JSON-om i pravilima, upsert u HubSpot, zapis u Google Sheets, usmjeravanje po razini | Rezervna logika bez AI-ja, Slack brif i samo Gmail nacrti, ništa se ne šalje leadovima |
+| 08 | [Od sastanka do zadataka i follow-upa klijentu](08-meeting-to-action-followup/) | Odluke i zadaci sa sastanaka se gube | Prijem transkripta, bez duplikata po ključu, AI izdvajanje sa strogim JSON-om, Notion stranice i zadaci, zapis u Google Sheets, Slack sažetak s eskalacijom rizika | Rezervna logika bez AI-ja, follow-up klijentima samo kao Gmail nacrti |
 
-Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) i koriste ga svih pet workflowa.
+Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) i može se povezati sa svakim workflowom.
 
 ## Pregled workflowa
 
@@ -33,19 +36,28 @@ Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workfl
 ### [05. Radar oglasa za posao](05-job-ad-radar/)
 ![05. Radar oglasa za posao](docs/screenshots/05-job-ad-radar.png)
 
+### [06. RAG baza znanja i asistent za support tikete](06-rag-support-assistant/)
+![06. RAG baza znanja i asistent za support tikete](docs/screenshots/06-rag-support-assistant.png)
+
+### [07. B2B obogaćivanje leadova u CRM-u, ICP ocjena i usmjeravanje](07-b2b-crm-lead-enrichment/)
+![07. B2B obogaćivanje leadova u CRM-u, ICP ocjena i usmjeravanje](docs/screenshots/07-b2b-crm-lead-enrichment.png)
+
+### [08. Od sastanka do zadataka i follow-upa klijentu](08-meeting-to-action-followup/)
+![08. Od sastanka do zadataka i follow-upa klijentu](docs/screenshots/08-meeting-to-action-followup.png)
+
 ## Inženjerski standardi
 
 - **Deterministička validacija**: ulazni podaci provjeravaju se u kodu prije bilo kakvog upisa ili slanja.
 - **Idempotentni upserti**: ponovno pokretanje nikad ne stvara duple retke, zadatke ni nacrte.
 - **Nema automatskog slanja vanjskim osobama**: kupci, upiti i poslodavci nikad ne dobivaju automatski mail. Poruke nastaju kao Gmail nacrti za ljudsku provjeru, a automatske sažetke dobiva samo vlasnik.
-- **Strogo ograničen AI trošak**: AI poziva samo eval harness, uz tvrdo ograničenje broja testova po pokretanju.
+- **Kontroliran AI trošak**: AI pozivaju samo workflowi kojima treba (03, 06, 07, 08), uz tvrda ograničenja ili rezervnu logiku bez AI-ja.
 - **Globalna obrada grešaka**: svaki workflow je povezan sa zajedničkim workflowom za greške koji obavještava vlasnika.
 - **Automatski testovi**: ključna logika pokrivena je testovima, a svaki workflow dolazi s testnim podacima.
 
 ## Brzi početak
 
 1. U n8n-u otvori **Workflows > Import from File** i odaberi `workflow.json`. Za zajedničku obradu grešaka prvo uvezi `01-logosom-lead-intake/error-workflow.json`.
-2. Napravi veze (credentials) za Google Sheets, Gmail i (za workflow 03) xAI te ih odaberi u čvorovima koji prikazuju `YOUR_..._CREDENTIAL_ID`.
+2. Napravi veze (credentials) za Google Sheets, Gmail i servise koje pojedini workflow koristi (AI pružatelj za 03, 06, 07 i 08, Supabase za 06, HubSpot za 07, Notion za 08, Slack za 06 do 08) te ih odaberi u čvorovima koji prikazuju `YOUR_..._CREDENTIAL_ID`.
 3. Napravi Google tablicu s jednom karticom po CSV datoteci iz mape workflowa (`test-data/*.csv` ili `sheet-template*.csv`), s prvim retkom CSV-a kao zaglavljem.
 4. U čvoru s postavkama zamijeni `YOUR_SPREADSHEET_ID` i `owner@example.com` svojim vrijednostima, a u postavkama workflowa postavi `YOUR_ERROR_WORKFLOW_ID`.
 5. Prvo pokreni ručni okidač s testnim podacima, provjeri tablicu i inbox, pa tek onda uključi raspored.

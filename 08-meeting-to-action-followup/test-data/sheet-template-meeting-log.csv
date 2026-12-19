@@ -1,0 +1,3 @@
+meeting_key,meeting_date,meeting_title,meeting_type,account_name,client_email,sentiment,decisions_count,action_items_count,risk_flags_count,notion_page_url,gmail_draft_id,draft_status,status,processed_at
+2026-12-18-acme-cloud-onboarding-kickoff-4f19a2c1,2026-12-18,Acme Cloud Onboarding Kickoff,client,Acme Cloud,elena.vuk@acme-example.com,positive,3,4,0,https://www.notion.so/acme-kickoff-demo,r-981234567890,DRAFT_CREATED,PROCESSED,2026-12-18T14:22:10Z
+2026-12-19-weekly-cs-delivery-sync-9a7c0e33,2026-12-19,Weekly CS & Delivery Standup,internal,Internal,,neutral,2,3,1,https://www.notion.so/weekly-cs-sync-demo,,SKIPPED_INTERNAL,PROCESSED,2026-12-19T09:15:00Z

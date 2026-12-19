@@ -1,0 +1,18 @@
+{
+  "meeting_id": "mtg-northstar-kickoff-20261219",
+  "meeting_title": "Northstar Logistics Onboarding Kickoff",
+  "meeting_date": "2026-12-19",
+  "meeting_type": "client",
+  "client_name": "David Kolar",
+  "client_email": "david.kolar@northstar-example.com",
+  "account_name": "Northstar Logistics",
+  "attendees": [
+    "Maya Chen",
+    "Luka Novak",
+    "David Kolar",
+    "Ivana Horvat"
+  ],
+  "recording_url": "https://meet.example.com/recordings/northstar-kickoff-01",
+  "source": "google_meet",
+  "transcript": "[00:00:10] Maya Chen: Welcome everyone to the Northstar Logistics onboarding kickoff. Our goal today is to lock in the Phase 1 scope, timeline, and owners.\n[00:01:25] David Kolar: Thanks Maya. We need 45 dispatchers across the Zagreb and Vienna depots live in production by 2027-01-15.\n[00:03:40] Maya Chen: We agreed to limit Phase 1 to Zagreb and Vienna, and push the Budapest depot to Phase 2 in February.\n[00:05:12] Ivana Horvat: Confirmed on our side. That keeps data migration clean and avoids holiday staffing bottlenecks.\n[00:07:30] David Kolar: I will export the active dispatcher CSV and send our Okta SAML metadata XML by 2026-12-23.\n[00:09:45] Luka Novak: Once we receive the SAML file, I will configure the staging tenant and send test login links by 2026-12-29.\n[00:12:10] Maya Chen: I will send the calendar invite today for the 60-minute dispatcher admin training on 2027-01-06.\n[00:14:20] Ivana Horvat: One open question before we wrap: can our ERP webhook use a single API key across staging and production, or do we need two separate keys?\n[00:15:35] Luka Novak: Good question. I will check with our platform team and email the webhook security spec by 2026-12-24.\n[00:17:00] David Kolar: Great session, everything feels clear and on track."
+}
