@@ -1,0 +1,1405 @@
+{
+  "name": "LOGOSOM: Upiti za nekretnine (Brzi odgovor, 3 slicne ponude i termin)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Ulaz upita\n- **Gmail Trigger**: prati dolazne upite s Njuskala, Index Oglasa i web inboxa.\n- **Webhook (`POST /real-estate-inquiry`)**: prima upite s WordPress / Elementor / CF7 formi i odmah vraca HTTP 200.\n- **Rucno demo pokretanje**: jednim klikom simulira pravi Njuskalo upit za 5-minutni demo klijentu.\n- Svi parametri agencije (naziv, Cal.com link, Google Sheet ID, agent) podesavaju se u cvoru **Postavke**.",
+        "height": 820,
+        "width": 720,
+        "color": 4
+      },
+      "id": "wf6-note-1",
+      "name": "Biljeska: 1. Ulaz upita",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1220,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Parsiranje i deduplikacija\n- Prepoznaje format **Njuskala**, **Index Oglasa** i **Web forme** (ukljucujuci hrvatske znakove).\n- Ignorira bounce poruke (`mailer-daemon`) i automatske odgovore.\n- Kreira deterministicki `dedup_key` (email + sifra oglasa + datum u Europe/Zagreb zoni) i provjerava karticu **Upiti** kako kupac nikad ne bi dobio dvostruki odgovor.",
+        "height": 820,
+        "width": 1120,
+        "color": 6
+      },
+      "id": "wf6-note-2",
+      "name": "Biljeska: 2. Parsiranje i deduplikacija",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Validacija i 3 slicne nekretnine\n- **Grana za rucnu obradu**: ako upitu nedostaje e-mail kupca, upisuje se u **Upiti** sa statusom `ZA RUČNU OBRADU` i odmah salje hitna obavijest agentu s brojem telefona i isjeckom poruke.\n- **Motor za podudaranje**: cita aktivnu ponudu (`Ponuda_Nekretnina`), provjerava je li trazena nekretnina aktivna ili prodana i boduje ostale aktivne ponude (tvrdi filter prodaja/najam, vrsta +35, grad +30, kvart +15, cijena +-15% +25 / +-25% +12, kvadratura +-20% +10).",
+        "height": 820,
+        "width": 980,
+        "color": 5
+      },
+      "id": "wf6-note-3",
+      "name": "Biljeska: 3. Uparivanje 3 slicne nekretnine",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Odgovor kupcu, evidencija i agent\n- Salje cist HTML odgovor kupcu (s potvrdom ili glatkim prijelazom ako je nekretnina prodana), 3 slicne ponude i unaprijed ispunjenim **Cal.com** linkom za razgledavanje.\n- `Reply-To` vodi izravno na dodijeljenog agenta.\n- Biljezi svaki upit u Google tablicu **Upiti**, salje kratak 10-sekundni sazetak agentu (s `tel:` linkom) i opcionalno salje Slack/Telegram obavijest.",
+        "height": 820,
+        "width": 1120,
+        "color": 3
+      },
+      "id": "wf6-note-4",
+      "name": "Biljeska: 4. Odgovor kupcu, evidencija i agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1720,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Obrada gresaka (Error Trigger)\n- Povezite ovaj workflow kao Error Workflow u postavkama n8n-a.\n- Svi vanjski API pozivi (Gmail, Google Sheets, Webhook) imaju ukljucen `retryOnFail` (3 pokusaja, razmak 2 s), a u slucaju trajne greske odmah stize alarm administratoru.",
+        "height": 320,
+        "width": 980,
+        "color": 1
+      },
+      "id": "wf6-note-5",
+      "name": "Biljeska: 5. Obrada gresaka",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1220,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "is:unread (from:njuskalo.hr OR from:index.hr OR subject:(upit OR nekretnin OR oglas)) -from:mailer-daemon -from:noreply@google.com"
+        },
+        "options": {}
+      },
+      "id": "wf6-gmail-trigger",
+      "name": "Gmail Trigger: Portali",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1140,
+        -100
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "real-estate-inquiry",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "wf6-webhook-trigger",
+      "name": "Webhook: Web forma",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1140,
+        120
+      ],
+      "webhookId": "real-estate-inquiry-webhook"
+    },
+    {
+      "parameters": {},
+      "id": "wf6-manual-trigger",
+      "name": "Rucno: Demo pokretanje",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1140,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "from",
+              "value": "Njuškalo <noreply@njuskalo.hr>",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "replyTo",
+              "value": "ivan.horvat@gmail.com",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "subject",
+              "value": "Upit za oglas: Trosoban stan s lođom u Retfali (Šifra: OS-101)",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "date",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "d5",
+              "name": "textPlain",
+              "value": "Poštovani,\n\nOglas: Trosoban stan s lođom u Retfali\nŠifra oglasa: OS-101\nLink na oglas: https://www.njuskalo.hr/nekretnine/trosoban-stan-retfala-oglas-41892011\n\nIme i prezime: Ivan Horvat\nE-mail: ivan.horvat@gmail.com\nTelefon: 091 555 2345\n\nPoruka:\nPoštovani, zanima me ovaj stan u Retfali. Može li se pogledati ovaj tjedan poslijepodne?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf6-demo-payload",
+      "name": "Demo uzorak (Njuskalo)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -900,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg1",
+              "name": "agency_name",
+              "value": "Adria Dom Nekretnine (Demo)",
+              "type": "string"
+            },
+            {
+              "id": "cfg2",
+              "name": "agency_phone",
+              "value": "+385 31 000 000",
+              "type": "string"
+            },
+            {
+              "id": "cfg3",
+              "name": "agency_email",
+              "value": "info@agencija-primjer.hr",
+              "type": "string"
+            },
+            {
+              "id": "cfg4",
+              "name": "default_agent_name",
+              "value": "Ivana Kovačević",
+              "type": "string"
+            },
+            {
+              "id": "cfg5",
+              "name": "default_agent_email",
+              "value": "agent@agencija-primjer.hr",
+              "type": "string"
+            },
+            {
+              "id": "cfg6",
+              "name": "cal_booking_url",
+              "value": "https://cal.com/agencija-primjer/razgledavanje",
+              "type": "string"
+            },
+            {
+              "id": "cfg7",
+              "name": "sheet_id",
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg8",
+              "name": "enable_slack_alert",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg9",
+              "name": "slack_webhook_url",
+              "value": "YOUR_SLACK_OR_TELEGRAM_WEBHOOK_URL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf6-config",
+      "name": "Postavke",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -680,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Portal & Web Inquiry (Njuskalo, Index Oglasi, Web form, direct email)\nconst raw = $input.first()?.json || {};\n\nfunction toStr(v) {\n  if (v === null || v === undefined) return '';\n  if (typeof v === 'string') return v;\n  if (typeof v === 'number' || typeof v === 'boolean') return String(v);\n  if (typeof v === 'object') {\n    if (v.text) return String(v.text);\n    if (Array.isArray(v.value) && v.value[0]?.address) return String(v.value[0].address);\n    if (v.address) return String(v.address);\n  }\n  return '';\n}\n\nfunction stripHtml(html) {\n  return String(html || '')\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|tr|li|h[1-6])>/gi, '\\n')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&nbsp;/gi, ' ')\n    .replace(/&amp;/gi, '&')\n    .replace(/&quot;/gi, '\"')\n    .replace(/&#39;/gi, \"'\")\n    .replace(/&lt;/gi, '<')\n    .replace(/&gt;/gi, '>')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n}\n\nfunction normalizeText(s) {\n  return String(s || '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd')\n    .trim();\n}\n\nfunction extractEmail(str) {\n  const m = String(str || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);\n  return m ? m[0].toLowerCase().trim() : '';\n}\n\nfunction isValidEmail(email) {\n  return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$/.test(String(email || '').trim());\n}\n\nfunction isPortalSystemEmail(email) {\n  const e = String(email || '').toLowerCase();\n  return (\n    e.includes('njuskalo.hr') ||\n    e.includes('index.hr') ||\n    e.includes('indomio.') ||\n    e.includes('crozilla.') ||\n    e.includes('nekretnine.hr') ||\n    e.startsWith('noreply@') ||\n    e.startsWith('no-reply@') ||\n    e.startsWith('mailer-daemon@') ||\n    e.startsWith('postmaster@')\n  );\n}\n\nfunction cleanPhone(phone) {\n  const cleaned = String(phone || '').replace(/[^\\d+]/g, '');\n  if (!cleaned || cleaned.length < 7) return '';\n  return cleaned;\n}\n\nfunction getZagrebDateBucket(dateInput) {\n  const d = dateInput ? new Date(dateInput) : new Date();\n  const validDate = isNaN(d.getTime()) ? new Date() : d;\n  try {\n    const parts = new Intl.DateTimeFormat('en-CA', {\n      timeZone: 'Europe/Zagreb',\n      year: 'numeric',\n      month: '2-digit',\n      day: '2-digit',\n    }).formatToParts(validDate);\n    const y = parts.find((p) => p.type === 'year')?.value;\n    const m = parts.find((p) => p.type === 'month')?.value;\n    const day = parts.find((p) => p.type === 'day')?.value;\n    return y + '-' + m + '-' + day;\n  } catch (e) {\n    return validDate.toISOString().slice(0, 10);\n  }\n}\n\nfunction getZagrebTimestamp() {\n  try {\n    return new Intl.DateTimeFormat('hr-HR', {\n      timeZone: 'Europe/Zagreb',\n      year: 'numeric',\n      month: '2-digit',\n      day: '2-digit',\n      hour: '2-digit',\n      minute: '2-digit',\n      second: '2-digit',\n      hour12: false,\n    }).format(new Date());\n  } catch (e) {\n    return new Date().toISOString();\n  }\n}\n\nfunction extractField(text, labels) {\n  for (const label of labels) {\n    const re = new RegExp('(?:^|\\\\n)\\\\s*' + label + '\\\\s*[:\\\\-]\\\\s*([^\\\\n]+)', 'i');\n    const m = text.match(re);\n    if (m && m[1] && m[1].trim()) return m[1].trim();\n  }\n  return '';\n}\n\nfunction extractMultilineMessage(text, labels) {\n  for (const label of labels) {\n    const re = new RegExp('(?:^|\\\\n)\\\\s*' + label + '\\\\s*:\\\\s*([\\\\s\\\\S]+?)(?:\\\\n\\\\s*(?:Srdačan pozdrav|Srdacan pozdrav|Lijep pozdrav|Njuškalo tim|Njuskalo tim|Index Oglasi|--|$))', 'i');\n    const m = text.match(re);\n    if (m && m[1] && m[1].trim()) return m[1].trim();\n  }\n  return '';\n}\n\nfunction extractHintsFromText(text) {\n  const norm = normalizeText(text);\n  let city = '';\n  const cities = ['osijek', 'zagreb', 'split', 'zadar', 'rijeka', 'pula', 'varazdin', 'dubrovnik', 'sibenik'];\n  for (const c of cities) {\n    if (norm.includes(c)) {\n      city = c.charAt(0).toUpperCase() + c.slice(1);\n      break;\n    }\n  }\n\n  let propertyType = '';\n  if (/\\b(stan|stana|stanu|apartman|garsonijer)/.test(norm)) propertyType = 'Stan';\n  else if (/\\b(kuc|katnic|prizemnic|vil)/.test(norm)) propertyType = 'Kuća';\n  else if (/\\b(zemljist|parcel|gradil)/.test(norm)) propertyType = 'Zemljište';\n  else if (/\\b(poslovn|ured|lokal|skladist)/.test(norm)) propertyType = 'Poslovni prostor';\n\n  let transactionType = 'Prodaja';\n  if (/\\b(najam|najmu|iznajmlj|podstanar|mjesecn)/.test(norm)) transactionType = 'Najam';\n\n  let budgetEur = null;\n  const budgetMatch = text.match(/(\\d{2,3}(?:[.\\s]\\d{3})+|\\d{4,7})\\s*(?:€|eur|eura)/i);\n  if (budgetMatch) {\n    const num = Number(budgetMatch[1].replace(/[.\\s]/g, ''));\n    if (num >= 200 && num <= 5000000) budgetEur = num;\n  }\n\n  let areaM2 = null;\n  const areaMatch = text.match(/(\\d{2,4})\\s*(?:m2|m²|kvadrat)/i);\n  if (areaMatch) {\n    const num = Number(areaMatch[1]);\n    if (num >= 15 && num <= 5000) areaM2 = num;\n  }\n\n  return { city, propertyType, transactionType, budgetEur, areaM2 };\n}\n\n// Detect whether payload came from Webhook (web form) or Email / Manual Demo\nconst webhookBody = (raw.body && typeof raw.body === 'object' && !Array.isArray(raw.body)) ? raw.body : null;\nconst isWebhook = Boolean(\n  webhookBody && (\n    webhookBody.email || webhookBody.ime || webhookBody.name || webhookBody.sifra_oglasa || webhookBody.listing_id || webhookBody.source\n  )\n);\n\nlet source = 'Email';\nlet buyer_name = '';\nlet buyer_email = '';\nlet buyer_phone = '';\nlet listing_id = '';\nlet listing_title = '';\nlet listing_url = '';\nlet buyer_message = '';\nlet subject = '';\nlet from_raw = '';\nlet received_date = raw.date || new Date().toISOString();\nlet raw_text = '';\nlet is_ignored = false;\nlet skip_reason = '';\nlet parse_issues = [];\nlet hints = { city: '', propertyType: '', transactionType: 'Prodaja', budgetEur: null, areaM2: null };\n\nif (isWebhook) {\n  source = 'Web';\n  const b = webhookBody;\n  buyer_name = toStr(b.ime || b.name || b.ime_i_prezime || b.full_name).trim();\n  buyer_email = extractEmail(b.email || b.e_mail || b.mail);\n  buyer_phone = cleanPhone(b.telefon || b.phone || b.mobitel || b.tel);\n  listing_id = toStr(b.sifra_oglasa || b.listing_id || b.sifra || b.property_id).trim().toUpperCase();\n  listing_title = toStr(b.naziv_oglasa || b.listing_title || b.naslov).trim();\n  listing_url = toStr(b.url || b.listing_url || b.page_url).trim();\n  buyer_message = toStr(b.poruka || b.message || b.upit || b.notes).trim();\n  subject = 'Web upit: ' + (listing_id || listing_title || 'Nekretnina');\n  raw_text = JSON.stringify(b);\n  hints = extractHintsFromText([listing_title, buyer_message, toStr(b.grad || b.city), toStr(b.vrsta || b.property_type)].join(' '));\n  if (b.grad || b.city) hints.city = toStr(b.grad || b.city).trim();\n  if (b.vrsta || b.property_type) hints.propertyType = toStr(b.vrsta || b.property_type).trim();\n  if (b.tip_transakcije || b.transaction_type) hints.transactionType = toStr(b.tip_transakcije || b.transaction_type).trim();\n  if (b.budzet || b.budget) hints.budgetEur = Number(String(b.budzet || b.budget).replace(/[^\\d]/g, '')) || hints.budgetEur;\n} else {\n  // Email payload (Gmail Trigger or Manual Demo)\n  from_raw = toStr(raw.from || raw.From || raw.headers?.from);\n  const replyToRaw = toStr(raw.replyTo || raw['reply-to'] || raw.headers?.['reply-to']);\n  subject = toStr(raw.subject || raw.Subject || raw.headers?.subject).trim();\n  const plain = toStr(raw.textPlain || raw.text || raw.snippet);\n  const html = toStr(raw.textHtml || raw.html);\n  raw_text = (plain && plain.trim().length > 10) ? plain.trim() : stripHtml(html);\n\n  const combinedLower = normalizeText(from_raw + ' ' + subject + ' ' + raw_text);\n\n  // Detect source portal\n  if (combinedLower.includes('njuskalo')) {\n    source = 'Njuškalo';\n  } else if (combinedLower.includes('index.hr') || combinedLower.includes('index oglas')) {\n    source = 'Index';\n  } else {\n    source = 'Email';\n  }\n\n  // Spam / bounce / out-of-office filter\n  const fromEmail = extractEmail(from_raw);\n  const autoHeader = toStr(raw.headers?.['auto-submitted'] || raw.headers?.['x-autoreply']).toLowerCase();\n  const isBounceOrAuto =\n    fromEmail.startsWith('mailer-daemon@') ||\n    fromEmail.startsWith('postmaster@') ||\n    (autoHeader && autoHeader !== 'no') ||\n    /\\b(out of office|automatski odgovor|automatic reply|undeliverable|delivery status notification|odsutan sam|na godisnjem)\\b/.test(combinedLower);\n\n  if (isBounceOrAuto) {\n    is_ignored = true;\n    skip_reason = 'Automatski odgovor ili bounce poruka (mailer-daemon / out-of-office)';\n  }\n\n  // Extract listing ID (agency code like OS-101, ZG-201 or portal numeric ID)\n  const fieldListingId = extractField(raw_text, ['Šifra oglasa', 'Sifra oglasa', 'Broj oglasa', 'Šifra', 'Sifra', 'ID oglasa']);\n  const codeInSubjectOrField = (fieldListingId + ' ' + subject + ' ' + raw_text).match(/\\b([A-Z]{2,4}-\\d{2,6})\\b/);\n  if (codeInSubjectOrField) {\n    listing_id = codeInSubjectOrField[1].toUpperCase();\n  } else if (fieldListingId) {\n    listing_id = fieldListingId.replace(/^#/, '').trim().toUpperCase();\n  } else {\n    const portalIdMatch = (subject + ' ' + raw_text).match(/(?:oglas|oid)[\\/#:\\s-]+(\\d{5,12})/i);\n    if (portalIdMatch) listing_id = portalIdMatch[1];\n  }\n\n  // Extract title and URL\n  listing_title = extractField(raw_text, ['Oglas', 'Naslov oglasa', 'Nekretnina']);\n  if (!listing_title && subject) {\n    listing_title = subject\n      .replace(/^(?:upit za oglas|novi upit za oglas|poruka za oglas)\\s*[:\\-]?\\s*/i, '')\n      .replace(/\\((?:Šifra|Sifra)\\s*:\\s*[^)]+\\)/i, '')\n      .replace(/#[A-Z0-9-]+\\s*-\\s*/i, '')\n      .trim();\n  }\n  const urlField = extractField(raw_text, ['Link na oglas', 'URL oglasa', 'Link', 'URL']);\n  const urlMatch = (urlField || raw_text).match(/https?:\\/\\/[^\\s<>\")]+/i);\n  listing_url = urlMatch ? urlMatch[0].replace(/[.,;]+$/, '') : '';\n\n  // Extract buyer details\n  buyer_name = extractField(raw_text, ['Ime i prezime', 'Pošiljatelj', 'Posiljatelj', 'Ime', 'Kupac', 'Kontakt']);\n  const bodyEmailField = extractField(raw_text, ['E-mail', 'Email', 'E-pošta', 'E-posta', 'Mail']);\n  const candidateEmails = [\n    extractEmail(bodyEmailField),\n    extractEmail(replyToRaw),\n    extractEmail(from_raw),\n  ].filter(Boolean);\n\n  // Pick first email that is NOT a portal/system address\n  for (const ce of candidateEmails) {\n    if (!isPortalSystemEmail(ce)) {\n      buyer_email = ce;\n      break;\n    }\n  }\n  // Fallback: scan body for any non-portal email\n  if (!buyer_email) {\n    const allBodyEmails = raw_text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g) || [];\n    for (const ce of allBodyEmails) {\n      if (!isPortalSystemEmail(ce)) {\n        buyer_email = ce.toLowerCase();\n        break;\n      }\n    }\n  }\n\n  // If non-portal noreply sender with no buyer email and no phone -> ignore as system notification\n  if (!is_ignored && source === 'Email' && isPortalSystemEmail(fromEmail) && !buyer_email) {\n    is_ignored = true;\n    skip_reason = 'Sistemska noreply poruka bez kontakta kupca';\n  }\n\n  const phoneField = extractField(raw_text, ['Telefon', 'Mobitel', 'Tel', 'Kontakt telefon', 'Broj telefona']);\n  if (phoneField) {\n    buyer_phone = cleanPhone(phoneField);\n  } else {\n    const phoneRegex = raw_text.match(/(?:\\+385|00385|0)\\s*(?:9\\d|[1-5]\\d)[\\s./-]?\\d{3}[\\s./-]?\\d{3,4}/);\n    if (phoneRegex) buyer_phone = cleanPhone(phoneRegex[0]);\n  }\n\n  buyer_message = extractMultilineMessage(raw_text, ['Poruka', 'Upit', 'Komentar', 'Tekst poruke']);\n  if (!buyer_message) {\n    buyer_message = raw_text.slice(0, 600).trim();\n  }\n\n  hints = extractHintsFromText([subject, listing_title, buyer_message].join(' '));\n}\n\nif (!buyer_email || !isValidEmail(buyer_email)) {\n  parse_issues.push('Nedostaje ispravna e-mail adresa kupca');\n}\nif (!buyer_name) {\n  parse_issues.push('Ime kupca nije pronađeno (koristit će se općeniti pozdrav)');\n}\nif (!listing_id && !listing_url && !listing_title) {\n  parse_issues.push('Šifra ili naziv tražene nekretnine nisu pronađeni');\n}\n\nconst parse_valid = Boolean(!is_ignored && buyer_email && isValidEmail(buyer_email));\nconst date_bucket = getZagrebDateBucket(received_date);\nconst dedup_listing_part = normalizeText(listing_id || listing_url || listing_title || subject || 'opci-upit').slice(0, 64);\nconst dedup_actor_part = buyer_email ? buyer_email.toLowerCase() : ('noemail-' + (buyer_phone || 'unknown'));\nconst dedup_key = dedup_actor_part + '|' + dedup_listing_part + '|' + date_bucket;\n\nreturn [{\n  json: {\n    vrijeme_zagreb: getZagrebTimestamp(),\n    date_bucket,\n    source,\n    is_ignored,\n    skip_reason,\n    parse_valid,\n    parse_issues,\n    buyer_name: buyer_name || '',\n    buyer_email: buyer_email || '',\n    buyer_phone: buyer_phone || '',\n    listing_id: listing_id || '',\n    listing_title: listing_title || '',\n    listing_url: listing_url || '',\n    buyer_message: buyer_message || '',\n    subject,\n    from_raw,\n    dedup_key,\n    hints,\n    raw_snippet: raw_text.slice(0, 800),\n  },\n}];"
+      },
+      "id": "wf6-parse",
+      "name": "Parse Portal & Web Inquiry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-not-spam",
+              "leftValue": "={{ $json.is_ignored }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf6-if-not-spam",
+      "name": "IF Nije spam / auto-odgovor",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf6-noop-spam",
+      "name": "Preskoceno (Spam / Auto-odgovor)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Postavke').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Upiti"
+        },
+        "options": {}
+      },
+      "id": "wf6-read-upiti",
+      "name": "Procitaj evidenciju (Upiti)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        120
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Provjeri postoji li dedup_key vec u kartici Upiti\nconst inquiry = $('Parse Portal & Web Inquiry').first().json;\nconst existingRows = $input.all().map((i) => i.json).filter((r) => r && r.dedup_key);\n\nconst match = existingRows.find(\n  (r) => String(r.dedup_key || '').trim().toLowerCase() === String(inquiry.dedup_key || '').trim().toLowerCase()\n);\n\nreturn [{\n  json: {\n    ...inquiry,\n    is_duplicate: Boolean(match),\n    duplicate_matched_at: match ? (match.vrijeme_zagreb || 'ranije') : '',\n  },\n}];"
+      },
+      "id": "wf6-check-dedup",
+      "name": "Provjeri duplikat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-not-dup",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf6-if-not-dup",
+      "name": "IF Nije duplikat",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf6-noop-dup",
+      "name": "Preskoceno (Duplikat)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        500,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-parse-valid",
+              "leftValue": "={{ $json.parse_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf6-if-valid",
+      "name": "IF Parse Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pripremi zapis ZA RUCNU OBRADU i hitnu obavijest agentu kako nijedan lead ne bi bio izgubljen\nconst inquiry = $input.first().json;\nconst config = $('Postavke').first().json;\n\nfunction escapeHtml(str) {\n  return String(str || '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\nconst issuesText = (inquiry.parse_issues || []).join('; ') || 'Nepotpun upit';\nconst phoneHref = inquiry.buyer_phone ? ('tel:' + inquiry.buyer_phone) : '';\n\nconst sheetRow = {\n  vrijeme_zagreb: inquiry.vrijeme_zagreb,\n  izvor: inquiry.source || 'Email',\n  kupac_ime: inquiry.buyer_name || '',\n  kupac_email: inquiry.buyer_email || '',\n  kupac_telefon: inquiry.buyer_phone || '',\n  trazena_sifra: inquiry.listing_id || '',\n  status_trazene: 'Nepoznato',\n  preporuka_1: '',\n  preporuka_2: '',\n  preporuka_3: '',\n  dodijeljeni_agent: config.default_agent_name || 'Dežurni agent',\n  status: 'ZA RUČNU OBRADU',\n  dedup_key: inquiry.dedup_key,\n  napomena: issuesText,\n};\n\nconst alertSubject = '[RUČNA OBRADA] Nepotpun upit (' + (inquiry.source || 'Email') + '): ' + (inquiry.buyer_phone || inquiry.subject || 'Bez kontakta');\nconst alertHtml =\n  '<div style=\"font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:600px;\">' +\n  '<h3 style=\"margin:0 0 10px;color:#b91c1c;\">Upit zahtijeva ručnu obradu</h3>' +\n  '<p style=\"margin:0 0 12px;font-size:14px;\">Automatski odgovor kupcu nije poslan jer nedostaju obavezni podaci: <strong>' + escapeHtml(issuesText) + '</strong>.</p>' +\n  '<table style=\"border-collapse:collapse;width:100%;font-size:14px;margin-bottom:14px;\">' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;width:150px;\"><strong>Izvor</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">' + escapeHtml(inquiry.source) + '</td></tr>' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;\"><strong>Telefon</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">' + (phoneHref ? ('<a href=\"' + escapeHtml(phoneHref) + '\">' + escapeHtml(inquiry.buyer_phone) + '</a>') : 'Nije pronađen') + '</td></tr>' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;\"><strong>Predmet</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">' + escapeHtml(inquiry.subject) + '</td></tr>' +\n  '</table>' +\n  '<div style=\"padding:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;font-size:13px;white-space:pre-wrap;\">' +\n    '<strong>Izvorni isječak poruke:</strong>\\n' + escapeHtml(inquiry.raw_snippet || '(prazno)') +\n  '</div>' +\n  '</div>';\n\nreturn [{\n  json: {\n    alert_to: config.default_agent_email || config.agency_email,\n    alert_subject: alertSubject,\n    alert_html: alertHtml,\n    sheet_row: sheetRow,\n  },\n}];"
+      },
+      "id": "wf6-manual-fallback-prep",
+      "name": "Sastavi rucnu obradu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Postavke').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Upiti"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "vrijeme_zagreb": "={{ $json.sheet_row.vrijeme_zagreb }}",
+            "izvor": "={{ $json.sheet_row.izvor }}",
+            "kupac_ime": "={{ $json.sheet_row.kupac_ime }}",
+            "kupac_email": "={{ $json.sheet_row.kupac_email }}",
+            "kupac_telefon": "={{ $json.sheet_row.kupac_telefon }}",
+            "trazena_sifra": "={{ $json.sheet_row.trazena_sifra }}",
+            "status_trazene": "={{ $json.sheet_row.status_trazene }}",
+            "preporuka_1": "={{ $json.sheet_row.preporuka_1 }}",
+            "preporuka_2": "={{ $json.sheet_row.preporuka_2 }}",
+            "preporuka_3": "={{ $json.sheet_row.preporuka_3 }}",
+            "dodijeljeni_agent": "={{ $json.sheet_row.dodijeljeni_agent }}",
+            "status": "={{ $json.sheet_row.status }}",
+            "dedup_key": "={{ $json.sheet_row.dedup_key }}",
+            "napomena": "={{ $json.sheet_row.napomena }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "vrijeme_zagreb",
+              "displayName": "vrijeme_zagreb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "izvor",
+              "displayName": "izvor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac_ime",
+              "displayName": "kupac_ime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac_email",
+              "displayName": "kupac_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac_telefon",
+              "displayName": "kupac_telefon",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "trazena_sifra",
+              "displayName": "trazena_sifra",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_trazene",
+              "displayName": "status_trazene",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preporuka_1",
+              "displayName": "preporuka_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preporuka_2",
+              "displayName": "preporuka_2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preporuka_3",
+              "displayName": "preporuka_3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dodijeljeni_agent",
+              "displayName": "dodijeljeni_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dedup_key",
+              "displayName": "dedup_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "napomena",
+              "displayName": "napomena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "wf6-write-manual-upiti",
+      "name": "Upisi u Upiti (Za rucnu obradu)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1220,
+        280
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.alert_to }}",
+        "subject": "={{ $json.alert_subject }}",
+        "emailType": "html",
+        "message": "={{ $json.alert_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf6-alert-manual",
+      "name": "Obavijesti agenta (Rucna obrada)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1460,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Postavke').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ponuda_Nekretnina"
+        },
+        "options": {}
+      },
+      "id": "wf6-read-inventory",
+      "name": "Procitaj ponudu (Ponuda_Nekretnina)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        40
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deterministic 3-Match Scoring Engine\nconst inquiry = $('Provjeri duplikat').first().json;\nconst config = $('Postavke').first().json;\n\nfunction norm(s) {\n  return String(s || '')\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .replace(/đ/g, 'd')\n    .trim();\n}\n\nfunction toNum(v) {\n  if (typeof v === 'number' && !isNaN(v)) return v;\n  const cleaned = String(v || '').replace(/[^\\d.,]/g, '').replace(/\\.(?=\\d{3})/g, '').replace(',', '.');\n  const n = Number(cleaned);\n  return isNaN(n) ? 0 : n;\n}\n\nconst rawInventory = $input.all().map((i) => i.json).filter((r) => r && (r.sifra_oglasa || r.naziv));\nconst inventory = rawInventory.map((r) => ({\n  sifra_oglasa: String(r.sifra_oglasa || '').trim().toUpperCase(),\n  naziv: String(r.naziv || '').trim(),\n  tip_transakcije: String(r.tip_transakcije || 'Prodaja').trim(),\n  vrsta: String(r.vrsta || '').trim(),\n  grad: String(r.grad || '').trim(),\n  kvart: String(r.kvart || '').trim(),\n  kvadratura_m2: toNum(r.kvadratura_m2),\n  cijena_eur: toNum(r.cijena_eur),\n  status: String(r.status || 'Aktivno').trim(),\n  agent_ime: String(r.agent_ime || config.default_agent_name || 'Agent').trim(),\n  agent_email: String(r.agent_email || config.default_agent_email || '').trim(),\n  url: String(r.url || '').trim(),\n  kratki_opis: String(r.kratki_opis || '').trim(),\n}));\n\n// 1. Locate exact requested listing (by sifra_oglasa, URL, or fuzzy title/city)\nlet requested = null;\nconst reqCode = norm(inquiry.listing_id);\nconst reqUrl = norm(inquiry.listing_url);\nconst reqTitle = norm(inquiry.listing_title);\n\nif (reqCode) {\n  requested = inventory.find((p) => norm(p.sifra_oglasa) === reqCode) || null;\n}\nif (!requested && reqUrl) {\n  requested = inventory.find((p) => p.url && (norm(p.url) === reqUrl || reqUrl.includes(norm(p.sifra_oglasa)))) || null;\n}\nif (!requested && reqTitle.length >= 6) {\n  requested = inventory.find((p) => norm(p.naziv) === reqTitle || norm(p.naziv).includes(reqTitle) || reqTitle.includes(norm(p.naziv))) || null;\n}\n\nconst requestedStatus = requested\n  ? (norm(requested.status) === 'aktivno' ? 'Aktivno' : requested.status)\n  : 'Nepoznato';\n\n// Target criteria (from requested listing if found, otherwise from extracted inquiry hints)\nconst target = {\n  tip_transakcije: requested ? requested.tip_transakcije : (inquiry.hints?.transactionType || 'Prodaja'),\n  vrsta: requested ? requested.vrsta : (inquiry.hints?.propertyType || ''),\n  grad: requested ? requested.grad : (inquiry.hints?.city || ''),\n  kvart: requested ? requested.kvart : '',\n  cijena_eur: requested ? requested.cijena_eur : (inquiry.hints?.budgetEur || 0),\n  kvadratura_m2: requested ? requested.kvadratura_m2 : (inquiry.hints?.areaM2 || 0),\n};\n\n// 2. Score all OTHER active listings\nconst candidates = inventory\n  .filter((p) => norm(p.status) === 'aktivno')\n  .filter((p) => !requested || norm(p.sifra_oglasa) !== norm(requested.sifra_oglasa))\n  // HARD FILTER: same transaction type (never recommend Najam to Prodaja buyer or vice versa)\n  .filter((p) => norm(p.tip_transakcije) === norm(target.tip_transakcije));\n\nconst scored = candidates.map((p) => {\n  let score = 0;\n  const reasons = [];\n\n  // Same property type: +35\n  if (target.vrsta && norm(p.vrsta) === norm(target.vrsta)) {\n    score += 35;\n    reasons.push('isti tip (' + p.vrsta + ')');\n  }\n\n  // Same city: +30, same neighborhood: +15\n  if (target.grad && norm(p.grad) === norm(target.grad)) {\n    score += 30;\n    reasons.push('isti grad (' + p.grad + ')');\n    if (target.kvart && norm(p.kvart) === norm(target.kvart)) {\n      score += 15;\n      reasons.push('isti kvart (' + p.kvart + ')');\n    }\n  }\n\n  // Price proximity: +-15% (+25), +-25% (+12)\n  let priceDiffPct = 999;\n  if (target.cijena_eur > 0 && p.cijena_eur > 0) {\n    priceDiffPct = Math.abs(p.cijena_eur - target.cijena_eur) / target.cijena_eur;\n    if (priceDiffPct <= 0.15) {\n      score += 25;\n      reasons.push('cijena unutar 15%');\n    } else if (priceDiffPct <= 0.25) {\n      score += 12;\n      reasons.push('cijena unutar 25%');\n    }\n  }\n\n  // Area proximity: +-20% (+10)\n  let areaDiffPct = 999;\n  if (target.kvadratura_m2 > 0 && p.kvadratura_m2 > 0) {\n    areaDiffPct = Math.abs(p.kvadratura_m2 - target.kvadratura_m2) / target.kvadratura_m2;\n    if (areaDiffPct <= 0.20) {\n      score += 10;\n      reasons.push('kvadratura unutar 20%');\n    }\n  }\n\n  return {\n    ...p,\n    match_score: score,\n    match_reasons: reasons,\n    _priceDiffPct: priceDiffPct,\n    _areaDiffPct: areaDiffPct,\n  };\n});\n\nscored.sort((a, b) => {\n  if (b.match_score !== a.match_score) return b.match_score - a.match_score;\n  if (a._priceDiffPct !== b._priceDiffPct) return a._priceDiffPct - b._priceDiffPct;\n  if (a._areaDiffPct !== b._areaDiffPct) return a._areaDiffPct - b._areaDiffPct;\n  return a.sifra_oglasa.localeCompare(b.sifra_oglasa);\n});\n\nconst top3 = scored.slice(0, 3).map(({ _priceDiffPct, _areaDiffPct, ...rest }) => rest);\n\nconst assignedAgent = requested\n  ? { name: requested.agent_ime, email: requested.agent_email }\n  : top3[0]\n    ? { name: top3[0].agent_ime, email: top3[0].agent_email }\n    : { name: config.default_agent_name || 'Agent', email: config.default_agent_email || '' };\n\nreturn [{\n  json: {\n    inquiry,\n    requested_listing: requested,\n    requested_status: requestedStatus,\n    target_criteria: target,\n    top3_matches: top3,\n    assigned_agent: assignedAgent,\n    total_active_candidates: candidates.length,\n  },\n}];"
+      },
+      "id": "wf6-match-top3",
+      "name": "Match Top 3 Similar Properties",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sastavi HTML i tekstualni odgovor kupcu, obavijest agentu i redak za Google Sheet\nconst data = $input.first().json;\nconst config = $('Postavke').first().json;\nconst { inquiry, requested_listing, requested_status, top3_matches, assigned_agent } = data;\n\nfunction escapeHtml(str) {\n  return String(str || '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\nfunction formatEur(amount) {\n  const n = Number(amount || 0);\n  if (!n) return 'Na upit';\n  return n.toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.') + ' EUR';\n}\n\nconst firstName = inquiry.buyer_name ? inquiry.buyer_name.split(/\\s+/)[0] : '';\nconst greeting = firstName ? ('Poštovani ' + firstName + ',') : 'Poštovani,';\nconst agencyName = config.agency_name || 'Agencija za nekretnine';\nconst agencyPhone = config.agency_phone || '';\nconst requestedCode = requested_listing ? requested_listing.sifra_oglasa : (inquiry.listing_id || 'Opći upit');\nconst requestedTitle = requested_listing ? requested_listing.naziv : (inquiry.listing_title || 'traženu nekretninu');\n\n// Build pre-filled Cal.com booking link\nconst calBase = config.cal_booking_url || 'https://cal.com/agencija-primjer/razgledavanje';\nconst calParams = new URLSearchParams();\nif (inquiry.buyer_name) calParams.set('name', inquiry.buyer_name);\nif (inquiry.buyer_email) calParams.set('email', inquiry.buyer_email);\ncalParams.set('notes', 'Upit za nekretninu ' + requestedCode + ' (' + inquiry.source + ')');\nconst calLink = calBase + (calBase.includes('?') ? '&' : '?') + calParams.toString();\n\n// Status-aware opening paragraph (active vs sold/reserved vs general inquiry)\nlet buyerSubject = '';\nlet introHtml = '';\nlet introText = '';\n\nif (requested_listing && requested_status === 'Aktivno') {\n  buyerSubject = 'Potvrda upita i slične ponude: ' + requested_listing.naziv + ' (' + requested_listing.sifra_oglasa + ')';\n  introHtml =\n    '<p style=\"margin:0 0 14px;line-height:1.6;\">hvala na javljanju za nekretninu <strong>' +\n    escapeHtml(requested_listing.naziv) + '</strong> (šifra: <strong>' + escapeHtml(requested_listing.sifra_oglasa) +\n    '</strong>, ' + escapeHtml(requested_listing.grad) + ', ' + escapeHtml(requested_listing.kvart) + ', ' +\n    requested_listing.kvadratura_m2 + ' m2, ' + formatEur(requested_listing.cijena_eur) +\n    '). Nekretnina je trenutno <strong>dostupna</strong> i vaš upit je proslijeđen kolegi <strong>' +\n    escapeHtml(assigned_agent.name) + '</strong>.</p>' +\n    '<p style=\"margin:0 0 18px;line-height:1.6;\">Kako biste odmah imali bolju usporedbu, u nastavku su i 3 najsličnije aktivne nekretnine iz naše ponude.</p>';\n  introText =\n    'Hvala na javljanju za nekretninu ' + requested_listing.naziv + ' (šifra: ' + requested_listing.sifra_oglasa +\n    ', ' + requested_listing.grad + ', ' + requested_listing.kvart + ', ' + requested_listing.kvadratura_m2 + ' m2, ' +\n    formatEur(requested_listing.cijena_eur) + '). Nekretnina je trenutno dostupna i vaš upit je proslijeđen kolegi ' +\n    assigned_agent.name + '.\\n\\nU nastavku su i 3 najsličnije aktivne nekretnine iz naše ponude:';\n} else if (requested_listing && requested_status !== 'Aktivno') {\n  buyerSubject = 'Status oglasa ' + requested_listing.sifra_oglasa + ' i 3 slične dostupne nekretnine';\n  introHtml =\n    '<p style=\"margin:0 0 14px;line-height:1.6;\">hvala na vašem upitu za nekretninu <strong>' +\n    escapeHtml(requested_listing.naziv) + '</strong> (šifra: <strong>' + escapeHtml(requested_listing.sifra_oglasa) +\n    '</strong>). Ova nekretnina je nažalost već označena kao <strong>' + escapeHtml(requested_status.toLowerCase()) +\n    '</strong> i više nije dostupna za razgledavanje.</p>' +\n    '<p style=\"margin:0 0 18px;line-height:1.6;\">Da ne gubite vrijeme na daljnju potragu, odmah smo izdvojili <strong>3 najsličnije trenutno aktivne nekretnine</strong> po lokaciji, tipu i budžetu:</p>';\n  introText =\n    'Hvala na vašem upitu za nekretninu ' + requested_listing.naziv + ' (šifra: ' + requested_listing.sifra_oglasa +\n    '). Ova nekretnina je nažalost već označena kao ' + requested_status.toLowerCase() +\n    ' i više nije dostupna.\\n\\nOdmah smo izdvojili 3 najsličnije trenutno aktivne nekretnine po lokaciji, tipu i budžetu:';\n} else {\n  buyerSubject = 'Zaprimljen upit i prijedlog sličnih nekretnina (' + agencyName + ')';\n  introHtml =\n    '<p style=\"margin:0 0 14px;line-height:1.6;\">hvala na javljanju vezano za <strong>' + escapeHtml(requestedTitle) +\n    '</strong>. Vaš upit je zaprimljen i dodijeljen kolegi <strong>' + escapeHtml(assigned_agent.name) + '</strong> koji će vam se javiti u najkraćem roku.</p>' +\n    '<p style=\"margin:0 0 18px;line-height:1.6;\">U međuvremenu pogledajte 3 aktivne nekretnine koje najbolje odgovaraju vašem upitu:</p>';\n  introText =\n    'Hvala na javljanju vezano za ' + requestedTitle + '. Vaš upit je zaprimljen i dodijeljen kolegi ' +\n    assigned_agent.name + '.\\n\\nU međuvremenu pogledajte 3 aktivne nekretnine koje najbolje odgovaraju vašem upitu:';\n}\n\n// Build responsive HTML cards for Top 3 matches\nconst cardsHtml = top3_matches.map((p, idx) => {\n  const reasonLine = p.match_reasons.length ? ('Podudaranje: ' + p.match_reasons.join(', ')) : 'Slična ponuda iz našeg portfelja';\n  return (\n    '<div style=\"border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:0 0 12px;background:#f8fafc;\">' +\n    '<div style=\"font-size:15px;font-weight:700;color:#0f172a;margin-bottom:4px;\">' + (idx + 1) + '. ' + escapeHtml(p.naziv) + ' (' + escapeHtml(p.sifra_oglasa) + ')</div>' +\n    '<div style=\"font-size:13px;color:#334155;margin-bottom:6px;\">' +\n      escapeHtml(p.grad) + ', ' + escapeHtml(p.kvart) + ' | ' + p.kvadratura_m2 + ' m2 | <strong>' + formatEur(p.cijena_eur) + '</strong>' +\n    '</div>' +\n    '<div style=\"font-size:13px;color:#475569;margin-bottom:8px;\">' + escapeHtml(p.kratki_opis) + '</div>' +\n    '<div style=\"font-size:12px;color:#0f766e;margin-bottom:10px;\">' + escapeHtml(reasonLine) + '</div>' +\n    (p.url ? '<a href=\"' + escapeHtml(p.url) + '\" style=\"display:inline-block;padding:8px 14px;background:#1e293b;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;\">Pogledaj nekretninu</a>' : '') +\n    '</div>'\n  );\n}).join('');\n\nconst cardsText = top3_matches.map((p, idx) =>\n  (idx + 1) + '. ' + p.naziv + ' (' + p.sifra_oglasa + ')\\n' +\n  '   Lokacija: ' + p.grad + ', ' + p.kvart + ' | ' + p.kvadratura_m2 + ' m2 | ' + formatEur(p.cijena_eur) + '\\n' +\n  '   Link: ' + (p.url || 'na upit')\n).join('\\n\\n');\n\nconst buyerHtml =\n  '<!DOCTYPE html><html><body style=\"margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#1e293b;\">' +\n  '<div style=\"max-width:620px;margin:20px auto;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0;\">' +\n    '<div style=\"background:#0f172a;color:#ffffff;padding:20px 24px;\">' +\n      '<div style=\"font-size:18px;font-weight:700;\">' + escapeHtml(agencyName) + '</div>' +\n      '<div style=\"font-size:13px;color:#cbd5e1;margin-top:4px;\">Brzi odgovor na vaš upit za nekretninu</div>' +\n    '</div>' +\n    '<div style=\"padding:24px;\">' +\n      '<p style=\"margin:0 0 12px;font-size:15px;\">' + escapeHtml(greeting) + '</p>' +\n      introHtml +\n      (cardsHtml || '<p style=\"margin:0 0 16px;\">Trenutno pripremamo popis najbližih zamjenskih opcija i javit ćemo vam se uskoro.</p>') +\n      '<div style=\"margin:22px 0;padding:18px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;text-align:center;\">' +\n        '<div style=\"font-size:14px;font-weight:700;color:#065f46;margin-bottom:8px;\">Želite dogovoriti termin razgledavanja?</div>' +\n        '<div style=\"font-size:13px;color:#047857;margin-bottom:14px;\">Odaberite slobodan termin koji vam najviše odgovara bez čekanja na povratni poziv.</div>' +\n        '<a href=\"' + escapeHtml(calLink) + '\" style=\"display:inline-block;padding:11px 22px;background:#059669;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:700;\">Odaberi termin razgledavanja</a>' +\n      '</div>' +\n      '<p style=\"margin:0;font-size:13px;color:#475569;line-height:1.5;\">' +\n        'Srdačan pozdrav,<br>' +\n        '<strong>' + escapeHtml(assigned_agent.name) + '</strong><br>' +\n        escapeHtml(agencyName) + (agencyPhone ? (' | Tel: ' + escapeHtml(agencyPhone)) : '') +\n      '</p>' +\n    '</div>' +\n  '</div>' +\n  '</body></html>';\n\nconst buyerText =\n  greeting + '\\n\\n' +\n  introText + '\\n\\n' +\n  (cardsText || 'Trenutno pripremamo popis najbližih zamjenskih opcija.') + '\\n\\n' +\n  'Termin razgledavanja možete odmah odabrati ovdje:\\n' + calLink + '\\n\\n' +\n  'Srdačan pozdrav,\\n' + assigned_agent.name + '\\n' + agencyName + (agencyPhone ? (' | ' + agencyPhone) : '');\n\n// Build crisp 10-second Agent Brief (HTML + Slack/Telegram text)\nconst phoneHref = inquiry.buyer_phone ? ('tel:' + inquiry.buyer_phone) : '';\nconst sentListText = top3_matches.length\n  ? top3_matches.map((p) => p.sifra_oglasa + ' (' + p.naziv + ', ' + formatEur(p.cijena_eur) + ')').join('; ')\n  : 'Nema aktivnih sličnih ponuda';\n\nconst agentSubject = '[' + inquiry.source + '] Novi upit (' + requestedCode + '): ' + (inquiry.buyer_name || inquiry.buyer_email);\nconst agentHtml =\n  '<div style=\"font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:600px;\">' +\n  '<h3 style=\"margin:0 0 12px;\">Novi upit kupca (' + escapeHtml(inquiry.source) + ')</h3>' +\n  '<table style=\"border-collapse:collapse;width:100%;font-size:14px;margin-bottom:14px;\">' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;width:160px;\"><strong>Kupac</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">' + escapeHtml(inquiry.buyer_name || 'Nije navedeno') + '</td></tr>' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;\"><strong>Telefon</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">' + (phoneHref ? ('<a href=\"' + escapeHtml(phoneHref) + '\">' + escapeHtml(inquiry.buyer_phone) + '</a>') : 'Nije naveden') + '</td></tr>' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;\"><strong>E-mail</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\"><a href=\"mailto:' + escapeHtml(inquiry.buyer_email) + '\">' + escapeHtml(inquiry.buyer_email) + '</a></td></tr>' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;\"><strong>Traženi oglas</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\"><strong>' + escapeHtml(requestedCode) + '</strong> (' + escapeHtml(requested_status) + ')</td></tr>' +\n    '<tr><td style=\"padding:6px 8px;border:1px solid #e2e8f0;background:#f8fafc;\"><strong>Poslane 3 opcije</strong></td><td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">' + escapeHtml(sentListText) + '</td></tr>' +\n  '</table>' +\n  '<div style=\"padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;\">' +\n    '<strong>Poruka kupca:</strong><br>' + escapeHtml(inquiry.buyer_message || '(prazno)') +\n  '</div>' +\n  '</div>';\n\nconst agentSlackText =\n  'Novi upit (' + inquiry.source + ') za ' + requestedCode + ' [' + requested_status + ']\\n' +\n  'Kupac: ' + (inquiry.buyer_name || 'Nepoznato') + ' | Tel: ' + (inquiry.buyer_phone || 'nema') + ' | Email: ' + inquiry.buyer_email + '\\n' +\n  'Agent: ' + assigned_agent.name + '\\n' +\n  'Kupcu već poslano: ' + (top3_matches.map((p) => p.sifra_oglasa).join(', ') || 'nema') + '\\n' +\n  'Poruka: ' + (inquiry.buyer_message || '').slice(0, 220);\n\nconst sheetRow = {\n  vrijeme_zagreb: inquiry.vrijeme_zagreb,\n  izvor: inquiry.source,\n  kupac_ime: inquiry.buyer_name || '',\n  kupac_email: inquiry.buyer_email,\n  kupac_telefon: inquiry.buyer_phone || '',\n  trazena_sifra: requestedCode,\n  status_trazene: requested_status,\n  preporuka_1: top3_matches[0] ? top3_matches[0].sifra_oglasa : '',\n  preporuka_2: top3_matches[1] ? top3_matches[1].sifra_oglasa : '',\n  preporuka_3: top3_matches[2] ? top3_matches[2].sifra_oglasa : '',\n  dodijeljeni_agent: assigned_agent.name,\n  status: 'Odgovoreno',\n  dedup_key: inquiry.dedup_key,\n  napomena: requested_status !== 'Aktivno' ? ('Tražena nekretnina je ' + requested_status + ', poslane 3 aktivne alternative') : 'Poslan automatski odgovor i Cal.com link',\n};\n\nreturn [{\n  json: {\n    buyer_to: inquiry.buyer_email,\n    buyer_reply_to: assigned_agent.email || config.agency_email,\n    buyer_subject: buyerSubject,\n    buyer_html: buyerHtml,\n    buyer_text: buyerText,\n    cal_link: calLink,\n    agent_to: assigned_agent.email || config.default_agent_email,\n    agent_subject: agentSubject,\n    agent_html: agentHtml,\n    agent_slack_text: agentSlackText,\n    sheet_row: sheetRow,\n  },\n}];"
+      },
+      "id": "wf6-build-messages",
+      "name": "Sastavi poruke (Kupac + Agent + Sheet)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.buyer_to }}",
+        "subject": "={{ $json.buyer_subject }}",
+        "emailType": "html",
+        "message": "={{ $json.buyer_html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.buyer_reply_to }}"
+        }
+      },
+      "id": "wf6-send-buyer",
+      "name": "Posalji odgovor kupcu (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Postavke').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Upiti"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "vrijeme_zagreb": "={{ $json.sheet_row.vrijeme_zagreb }}",
+            "izvor": "={{ $json.sheet_row.izvor }}",
+            "kupac_ime": "={{ $json.sheet_row.kupac_ime }}",
+            "kupac_email": "={{ $json.sheet_row.kupac_email }}",
+            "kupac_telefon": "={{ $json.sheet_row.kupac_telefon }}",
+            "trazena_sifra": "={{ $json.sheet_row.trazena_sifra }}",
+            "status_trazene": "={{ $json.sheet_row.status_trazene }}",
+            "preporuka_1": "={{ $json.sheet_row.preporuka_1 }}",
+            "preporuka_2": "={{ $json.sheet_row.preporuka_2 }}",
+            "preporuka_3": "={{ $json.sheet_row.preporuka_3 }}",
+            "dodijeljeni_agent": "={{ $json.sheet_row.dodijeljeni_agent }}",
+            "status": "={{ $json.sheet_row.status }}",
+            "dedup_key": "={{ $json.sheet_row.dedup_key }}",
+            "napomena": "={{ $json.sheet_row.napomena }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "vrijeme_zagreb",
+              "displayName": "vrijeme_zagreb",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "izvor",
+              "displayName": "izvor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac_ime",
+              "displayName": "kupac_ime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac_email",
+              "displayName": "kupac_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kupac_telefon",
+              "displayName": "kupac_telefon",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "trazena_sifra",
+              "displayName": "trazena_sifra",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status_trazene",
+              "displayName": "status_trazene",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preporuka_1",
+              "displayName": "preporuka_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preporuka_2",
+              "displayName": "preporuka_2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preporuka_3",
+              "displayName": "preporuka_3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dodijeljeni_agent",
+              "displayName": "dodijeljeni_agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dedup_key",
+              "displayName": "dedup_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "napomena",
+              "displayName": "napomena",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "wf6-write-upiti",
+      "name": "Upisi upit u tablicu (Upiti)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2080,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.agent_to }}",
+        "subject": "={{ $json.agent_subject }}",
+        "emailType": "html",
+        "message": "={{ $json.agent_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf6-send-agent",
+      "name": "Obavijesti agenta (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2360,
+        -20
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-slack-on",
+              "leftValue": "={{ $('Postavke').first().json.enable_slack_alert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf6-if-slack",
+      "name": "IF Slack / Telegram ukljucen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2360,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Postavke').first().json.slack_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $('Sastavi poruke (Kupac + Agent + Sheet)').first().json.agent_slack_text }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "wf6-send-slack",
+      "name": "Posalji Slack / Telegram obavijest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2620,
+        260
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "wf6-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1120,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Formatiraj izvjestaj za Error Trigger obavijest\nconst err = $input.first()?.json || {};\nconst now = new Intl.DateTimeFormat('hr-HR', {\n  timeZone: 'Europe/Zagreb',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hour12: false,\n}).format(new Date());\n\nconst wfName = err.workflow?.name || 'Upiti za nekretnine';\nconst execId = err.execution?.id || 'nepoznato';\nconst failedNode = err.execution?.lastNodeExecuted || 'nepoznato';\nconst errorMessage = err.execution?.error?.message || err.message || 'Nepoznata greška u izvršavanju';\n\nreturn [{\n  json: {\n    alert_to: 'admin@agencija-primjer.hr',\n    subject: '[GREŠKA WORKFLOWA] ' + wfName + ' (' + failedNode + ')',\n    body: [\n      'Vrijeme (Europe/Zagreb): ' + now,\n      'Workflow: ' + wfName,\n      'Execution ID: ' + execId,\n      'Neuspješan čvor: ' + failedNode,\n      'Poruka greške: ' + errorMessage,\n      '',\n      'Provjerite izvršavanje u n8n sučelju kako nijedan upit kupca ne bi ostao bez odgovora.',\n    ].join('\\n'),\n  },\n}];"
+      },
+      "id": "wf6-error-format",
+      "name": "Formatiraj izvjestaj greske",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -840,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.alert_to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf6-error-email",
+      "name": "Posalji alarm greske (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -540,
+        680
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gmail Trigger: Portali": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Web forma": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rucno: Demo pokretanje": {
+      "main": [
+        [
+          {
+            "node": "Demo uzorak (Njuskalo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo uzorak (Njuskalo)": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postavke": {
+      "main": [
+        [
+          {
+            "node": "Parse Portal & Web Inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Portal & Web Inquiry": {
+      "main": [
+        [
+          {
+            "node": "IF Nije spam / auto-odgovor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Nije spam / auto-odgovor": {
+      "main": [
+        [
+          {
+            "node": "Procitaj evidenciju (Upiti)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preskoceno (Spam / Auto-odgovor)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj evidenciju (Upiti)": {
+      "main": [
+        [
+          {
+            "node": "Provjeri duplikat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provjeri duplikat": {
+      "main": [
+        [
+          {
+            "node": "IF Nije duplikat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Nije duplikat": {
+      "main": [
+        [
+          {
+            "node": "IF Parse Valid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preskoceno (Duplikat)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Parse Valid": {
+      "main": [
+        [
+          {
+            "node": "Procitaj ponudu (Ponuda_Nekretnina)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sastavi rucnu obradu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sastavi rucnu obradu": {
+      "main": [
+        [
+          {
+            "node": "Upisi u Upiti (Za rucnu obradu)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Obavijesti agenta (Rucna obrada)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj ponudu (Ponuda_Nekretnina)": {
+      "main": [
+        [
+          {
+            "node": "Match Top 3 Similar Properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Top 3 Similar Properties": {
+      "main": [
+        [
+          {
+            "node": "Sastavi poruke (Kupac + Agent + Sheet)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sastavi poruke (Kupac + Agent + Sheet)": {
+      "main": [
+        [
+          {
+            "node": "Posalji odgovor kupcu (Gmail)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upisi upit u tablicu (Upiti)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Obavijesti agenta (Gmail)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Slack / Telegram ukljucen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Slack / Telegram ukljucen": {
+      "main": [
+        [
+          {
+            "node": "Posalji Slack / Telegram obavijest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Formatiraj izvjestaj greske",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatiraj izvjestaj greske": {
+      "main": [
+        [
+          {
+            "node": "Posalji alarm greske (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "LOGOSOM"
+    },
+    {
+      "name": "Nekretnine"
+    },
+    {
+      "name": "Klijentski predlozak"
+    }
+  ]
+}

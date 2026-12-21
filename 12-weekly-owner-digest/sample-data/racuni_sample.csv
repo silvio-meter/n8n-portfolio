@@ -1,0 +1,17 @@
+racun_id,datum_izdavanja,datum_dospijeca,datum_uplate,klijent,iznos,status
+RAC-2026-101,2026-11-18,2026-12-02,,Adria Logistika d.o.o.,820,dospjelo
+RAC-2026-104,2026-11-24,2026-12-08,,Kvarner Gradnja d.o.o.,910,dospjelo
+RAC-2026-108,2026-12-01,2026-12-15,,Studio Slavonija j.d.o.o.,450,dospjelo
+RAC-2026-110,2026-12-04,2026-12-11,2026-12-08,Velebit Elektro d.o.o.,1150,placeno
+RAC-2026-111,2026-12-05,2026-12-12,2026-12-09,Bistro Korzo,680,placeno
+RAC-2026-112,2026-12-07,2026-12-14,2026-12-10,Poliklinika Drava,1420,placeno
+RAC-2026-113,2026-12-08,2026-12-15,2026-12-11,Auto Servis Baranja,750,placeno
+RAC-2026-114,2026-12-09,2026-12-16,2026-12-12,Ortopedija Centar d.o.o.,850,placeno
+RAC-2026-115,2026-12-11,2026-12-18,2026-12-14,Hotel Osijek Plus,1380,placeno
+RAC-2026-116,2026-12-12,2026-12-19,2026-12-15,Vinarija Erdut d.o.o.,960,placeno
+RAC-2026-117,2026-12-14,2026-12-21,2026-12-16,Klima Termo d.o.o.,1120,placeno
+RAC-2026-118,2026-12-15,2026-12-22,2026-12-17,Ljekarna Sjenjak,840,placeno
+RAC-2026-119,2026-12-16,2026-12-23,2026-12-18,Agro Produkt d.o.o.,1290,placeno
+RAC-2026-120,2026-12-17,2026-12-24,2026-12-19,Frizerski salon Aura,650,placeno
+RAC-2026-121,2026-12-18,2026-12-28,,Tehno Metal d.o.o.,1100,otvoreno
+RAC-2026-122,2026-12-19,2026-12-30,,Domus Nekretnine d.o.o.,780,otvoreno

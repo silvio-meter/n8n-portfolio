@@ -1,0 +1,73 @@
+[
+  {
+    "test_id": "case_1_njuskalo_active",
+    "description": "Njuškalo e-mail upit za aktivni trosoban stan u Osijeku (OS-101)",
+    "source_trigger": "gmail",
+    "payload": {
+      "id": "msg-njuskalo-001",
+      "from": "Njuškalo <noreply@njuskalo.hr>",
+      "replyTo": "ivan.horvat@gmail.com",
+      "subject": "Upit za oglas: Trosoban stan s lođom u Retfali (Šifra: OS-101)",
+      "date": "2026-12-21T15:10:00+01:00",
+      "textPlain": "Poštovani,\n\nDobili ste novi upit putem portala Njuškalo.hr.\n\nOglas: Trosoban stan s lođom u Retfali\nŠifra oglasa: OS-101\nLink na oglas: https://www.njuskalo.hr/nekretnine/trosoban-stan-retfala-oglas-41892011\n\nPodaci pošiljatelja:\nIme i prezime: Ivan Horvat\nE-mail: ivan.horvat@gmail.com\nTelefon: 091 555 2345\n\nPoruka:\nPoštovani, zanima me ovaj stan u Retfali. Može li se pogledati ovaj tjedan poslijepodne iza 16 sati? Plaćanje je kombinacija gotovine i stambenog kredita.\n\nSrdačan pozdrav,\nNjuškalo tim"
+    }
+  },
+  {
+    "test_id": "case_2_index_sold_pivot",
+    "description": "Index Oglasi e-mail upit za PRODANU kuću u Osijeku (OS-106) -> testira glatki prijelaz na 3 aktivne alternative",
+    "source_trigger": "gmail",
+    "payload": {
+      "id": "msg-index-002",
+      "from": "Index Oglasi <oglasi@index.hr>",
+      "replyTo": "marija.babic@hotmail.com",
+      "subject": "Novi upit za oglas #OS-106 - Obiteljska kuća s dvorištem Josipovac",
+      "date": "2026-12-21T15:25:00+01:00",
+      "textPlain": "Pozdrav,\nkorisnik je poslao poruku putem Index Oglasa.\n\nNaslov oglasa: Obiteljska kuća s dvorištem Josipovac\nBroj oglasa: OS-106\nURL oglasa: https://www.index.hr/oglasi/nekretnine/osijek-josipovac-kuca/oid/5192044\n\nPošiljatelj: Marija Babić\nEmail: marija.babic@hotmail.com\nMobitel: +385 98 765 4321\nUpit: Dobar dan, je li kuća u Josipovcu još dostupna? Tražimo obiteljsku kuću u Osijeku do oko 210.000 EUR s dvorištem."
+    }
+  },
+  {
+    "test_id": "case_3_web_form_zagreb",
+    "description": "Izravni web webhook upit za stan u Zagrebu (ZG-201)",
+    "source_trigger": "webhook",
+    "payload": {
+      "headers": {
+        "content-type": "application/json",
+        "user-agent": "WordPress/6.7; https://agencija-primjer.hr"
+      },
+      "body": {
+        "source": "web_forma",
+        "ime": "Tomislav Radić",
+        "email": "tomislav.radic@tvrtka.hr",
+        "telefon": "099 321 6789",
+        "sifra_oglasa": "ZG-201",
+        "poruka": "Zainteresiran sam za dvosoban stan na Trešnjevci. Molim slobodne termine za razgledavanje u četvrtak ili petak.",
+        "url": "https://agencija-primjer.hr/nekretnine/zg-201"
+      }
+    }
+  },
+  {
+    "test_id": "case_4_duplicate_of_case_1",
+    "description": "Duplikat prvog Njuškalo upita (isti kupac, ista šifra, isti dan) -> mora se zaustaviti bez duplog odgovora",
+    "source_trigger": "gmail",
+    "payload": {
+      "id": "msg-njuskalo-001-dup",
+      "from": "Njuškalo <noreply@njuskalo.hr>",
+      "replyTo": "IVAN.HORVAT@gmail.com",
+      "subject": "Upit za oglas: Trosoban stan s lođom u Retfali (Šifra: OS-101)",
+      "date": "2026-12-21T15:14:00+01:00",
+      "textPlain": "Oglas: Trosoban stan s lođom u Retfali\nŠifra oglasa: OS-101\nIme i prezime: Ivan Horvat\nE-mail: IVAN.HORVAT@gmail.com\nTelefon: 091 555 2345\nPoruka: Šaljem ponovno jer nisam siguran je li prošlo."
+    }
+  },
+  {
+    "test_id": "case_5_malformed_missing_email",
+    "description": "Nepotpun e-mail bez e-mail adrese kupca -> mora ići u granu ZA RUČNU OBRADU i odmah obavijestiti agenta",
+    "source_trigger": "gmail",
+    "payload": {
+      "id": "msg-broken-005",
+      "from": "Njuškalo <noreply@njuskalo.hr>",
+      "subject": "Poruka za oglas",
+      "date": "2026-12-21T16:00:00+01:00",
+      "textPlain": "Korisnik je ostavio samo broj telefona za stan u centru Osijeka.\nTelefon: 095 888 1122\nPoruka: Nazovite me sutra ujutro oko 9 sati za stan u Gornjem gradu."
+    }
+  }
+]

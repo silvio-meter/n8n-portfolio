@@ -2,10 +2,10 @@
 
 [![Validate](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml/badge.svg)](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Workflows: 8](https://img.shields.io/badge/Workflows-8-2ea44f)
+![Workflows: 8](https://img.shields.io/badge/Workflows-13-2ea44f)
 ![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
 
-Ten production-grade n8n workflows built for real small-business operations, Customer Success, sales operations and AI evaluation, plus a shared global error handler. Workflows 01 to 05 were built, unit-tested and live-tested on a real n8n instance with Google Sheets and Gmail. Workflows 06 to 10 ship with test data and curl test scenarios.
+Thirteen production-grade n8n workflows built for real small-business operations, Customer Success, sales operations and AI evaluation, plus a shared global error handler. Workflows 01 to 05 were built, unit-tested and live-tested on a real n8n instance with Google Sheets and Gmail. Workflows 06 to 13 ship with test data and curl test scenarios.
 
 Hrvatska verzija: [README.hr.md](README.hr.md)
 
@@ -23,6 +23,9 @@ Hrvatska verzija: [README.hr.md](README.hr.md)
 | 08 | [Meeting-to-action and client follow-up pipeline](08-meeting-to-action-followup/) | Decisions and action items from meetings get lost | Transcript intake, dedup by meeting key, LLM extraction with strict JSON, Notion pages and tasks, Google Sheets log, Slack summary with risk escalation | Deterministic fallback without LLM, client follow-ups are Gmail drafts only |
 | 09 | [Quote follow-up and pipeline automation](09-quote-followup-pipeline/) | Sent quotes are forgotten and never followed up | Webhook and Gmail label intake, dedup, reply detection every 2 hours, Day 3, 7 and 14 reminders, high-value alerts, annual renewal tracking, owner morning digest (38 nodes) | No AI cost, reminders are Gmail drafts only |
 | 10 | [Google reviews & direct owner feedback](10-google-reviews-shield/) | Service businesses struggle to collect honest Google reviews consistently and miss direct client feedback | Daily schedule and job-done webhook, 90-day dedup, ZEK 1-click opt-out, equal Google Review invite (no review gating), separate optional direct feedback form with owner alert & Gmail draft reply, 1x reminder, weekly digest (46 nodes) | Google Maps UGC & GDPR/ZEK compliant, zero AI cost, replies are Gmail drafts only |
+| 11 | [Real estate inquiry router](11-real-estate-inquiry-router/) | Real estate agencies answer portal inquiries late and lose buyers | 3 intake webhooks (Njuskalo, Index, web form), normalization, dedup, matching of the 3 most similar active listings, sold-listing fallback, Cal.com viewing link, agent alert, manual review branch, Error Trigger (32 nodes) | No AI cost, unclear inquiries go to a human |
+| 12 | [Weekly owner KPI digest](12-weekly-owner-digest/) | Small business owners never open dashboards and miss warning signs | Monday 08:00 schedule and 1-click demo, 3 parallel sources, 6 KPIs with week-over-week change and red flags, HR/EN and EUR/USD, HTML email, Slack or WhatsApp summary, archive, Error Trigger (27 nodes) | No AI cost, sends only to the owner |
+| 13 | [B2B lead enrichment, ICP scoring and HubSpot/Pipedrive sync](13-b2b-lead-enrichment-crm/) | Inbound B2B leads arrive incomplete and are routed by hand | Webhook intake (Typeform, Tally, Calendly, Webflow) and mock demo, disposable and personal domain filtering, Apollo or Clearbit enrichment with fallback, 0 to 100 ICP score, deduplicated HubSpot or Pipedrive upsert, Slack Block Kit hot-lead alert, audit log, Error Trigger (42 nodes) | Graceful fallback without enrichment, nothing sent to leads |
 
 The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) and can be linked to every workflow.
 

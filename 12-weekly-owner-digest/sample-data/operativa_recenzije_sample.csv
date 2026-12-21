@@ -1,0 +1,25 @@
+zapis_id,tip,datum,naziv_ili_klijent,status,rok,ocjena,komentar
+OP-301,posao,2026-12-08,Montaza opreme Velebit,odradeno,2026-12-08,,
+OP-302,posao,2026-12-09,Odrzavanje Bistro Korzo,odradeno,2026-12-09,,
+OP-303,posao,2026-12-09,Servis Poliklinika Drava,odradeno,2026-12-10,,
+OP-304,posao,2026-12-10,Isporuka Auto Servis Baranja,odradeno,2026-12-10,,
+OP-305,posao,2026-12-11,Instalacija Ortopedija Centar,odradeno,2026-12-11,,
+OP-306,posao,2026-12-11,Pregled sustava Mlinar,odradeno,2026-12-12,,
+OP-307,posao,2026-12-12,Postavljanje mreze Roko,odradeno,2026-12-12,,
+OP-308,posao,2026-12-13,Hitna intervencija Dunav,odradeno,2026-12-13,,
+REV-401,recenzija,2026-12-09,Marko K.,objavljeno,,5,Brza i tocna usluga bez cekanja.
+REV-402,recenzija,2026-12-12,Ivana P.,objavljeno,,5,Sve dogovoreno ispostovano u roku.
+OP-309,posao,2026-12-14,Servis Hotel Osijek Plus,odradeno,2026-12-14,,
+OP-310,posao,2026-12-15,Isporuka Vinarija Erdut,odradeno,2026-12-15,,
+OP-311,posao,2026-12-15,Ugradnja Klima Termo,odradeno,2026-12-15,,
+OP-312,posao,2026-12-16,Odrzavanje Ljekarna Sjenjak,odradeno,2026-12-16,,
+OP-313,posao,2026-12-17,Projekt Agro Produkt,odradeno,2026-12-17,,
+OP-314,posao,2026-12-17,Uredjenje sustava Aura,odradeno,2026-12-17,,
+OP-315,posao,2026-12-18,Postavljanje Slavonija Solar,odradeno,2026-12-18,,
+OP-316,posao,2026-12-18,Servis Dental Studio M,odradeno,2026-12-18,,
+OP-317,posao,2026-12-19,Isporuka Auto Kuca Istok,odradeno,2026-12-19,,
+OP-318,posao,2026-12-20,Montaza Apartmani Valpovo,odradeno,2026-12-20,,
+OP-319,posao,2026-12-12,Rekonstrukcija Tehno Metal,u_tijeku,2026-12-18,,Kasni isporuka dijelova od dobavljaca.
+REV-403,recenzija,2026-12-15,Luka M.,objavljeno,,5,Izvrsna komunikacija i uredan rad.
+REV-404,recenzija,2026-12-17,Ana S.,objavljeno,,5,Preporuka svima u Osijeku.
+REV-405,recenzija,2026-12-19,Petar B.,objavljeno,,4,Kvalitetno odradjeno, mali pomak termina.

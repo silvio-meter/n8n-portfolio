@@ -2,10 +2,10 @@
 
 [![Validate](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml/badge.svg)](https://github.com/silvio-meter/n8n-portfolio/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Workflows: 8](https://img.shields.io/badge/Workflows-8-2ea44f)
+![Workflows: 8](https://img.shields.io/badge/Workflows-13-2ea44f)
 ![n8n](https://img.shields.io/badge/n8n-EA4B71?logo=n8n&logoColor=white)
 
-Deset n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success, prodaju i evaluaciju AI modela, uz zajednički globalni workflow za greške. Workflowi 01 do 05 izrađeni su, pokriveni testovima i testirani uživo na stvarnoj n8n instanci s Google Sheets i Gmailom. Workflowi 06 do 10 dolaze s testnim podacima i curl testnim scenarijima.
+Trinaest n8n workflowa spremnih za produkciju, izrađenih za stvarno poslovanje malih firmi, Customer Success, prodaju i evaluaciju AI modela, uz zajednički globalni workflow za greške. Workflowi 01 do 05 izrađeni su, pokriveni testovima i testirani uživo na stvarnoj n8n instanci s Google Sheets i Gmailom. Workflowi 06 do 13 dolaze s testnim podacima i curl testnim scenarijima.
 
 English version: [README.md](README.md)
 
@@ -23,6 +23,9 @@ English version: [README.md](README.md)
 | 08 | [Od sastanka do zadataka i follow-upa klijentu](08-meeting-to-action-followup/) | Odluke i zadaci sa sastanaka se gube | Prijem transkripta, bez duplikata po ključu, AI izdvajanje sa strogim JSON-om, Notion stranice i zadaci, zapis u Google Sheets, Slack sažetak s eskalacijom rizika | Rezervna logika bez AI-ja, follow-up klijentima samo kao Gmail nacrti |
 | 09 | [Praćenje poslanih ponuda i automatski podsjetnici](09-quote-followup-pipeline/) | Poslane ponude se zaborave i nitko se ne javi klijentu | Prijem preko webhooka i Gmail oznake, bez duplikata, provjera odgovora svaka 2 sata, podsjetnici za Dan 3, 7 i 14, dojava za vrijedne ponude, praćenje godišnjih obnova, jutarnji pregled vlasniku (38 čvorova) | Bez AI troška, podsjetnici samo kao Gmail nacrti |
 | 10 | [Google recenzije i izravna poruka vlasniku](10-google-reviews-shield/) | Uslužne firme teško prikupljaju iskrene Google recenzije redovito i propuštaju izravne povratne informacije | Dnevni raspored i webhook za završene poslove, zaštita od duplikata 90 dana, besplatna odjava (ZEK čl. 50.), jednak poziv na Google recenziju (bez filtriranja ocjena), odvojena opcija za izravnu poruku vlasniku uz dojavu i Gmail nacrt odgovora, jedan podsjetnik, tjedni sažetak (46 čvorova) | Usklađeno s Google Maps UGC pravilima, ZZP-om, ZEK-om i GDPR-om, bez AI troška |
+| 11 | [Upiti za nekretnine](11-real-estate-inquiry-router/) | Agencije kasno odgovaraju na upite s portala i gube kupce | 3 ulaza (Njuškalo, Index, web forma), normalizacija, bez duplikata, uparivanje 3 najsličnije aktivne nekretnine, zamjena za prodane nekretnine, Cal.com link za razgledavanje, obavijest agentu, grana za ručnu obradu, Error Trigger (32 čvora) | Bez AI troška, nejasni upiti idu čovjeku |
+| 12 | [Tjedni izvještaj za vlasnika](12-weekly-owner-digest/) | Vlasnici malih firmi ne otvaraju dashboarde i propuštaju upozorenja | Ponedjeljkom u 08:00 i demo na 1 klik, 3 paralelna izvora, 6 KPI-jeva s tjednom usporedbom i crvenim zastavicama, HR/EN i EUR/USD, HTML e-mail, Slack ili WhatsApp sažetak, arhiva, Error Trigger (27 čvorova) | Bez AI troška, šalje samo vlasniku |
+| 13 | [B2B obogaćivanje leadova, ICP ocjena i HubSpot/Pipedrive sync](13-b2b-lead-enrichment-crm/) | Ulazni B2B leadovi stižu nepotpuni i ručno se usmjeravaju | Webhook (Typeform, Tally, Calendly, Webflow) i demo način, filtriranje jednokratnih i osobnih domena, Apollo ili Clearbit obogaćivanje s rezervom, ICP ocjena 0 do 100, upsert bez duplikata u HubSpot ili Pipedrive, Slack Block Kit dojava za vruće leadove, audit log, Error Trigger (42 čvora) | Rezervna logika bez obogaćivanja, ništa se ne šalje leadovima |
 
 Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workflow.json](01-logosom-lead-intake/error-workflow.json) i može se povezati sa svakim workflowom.
 

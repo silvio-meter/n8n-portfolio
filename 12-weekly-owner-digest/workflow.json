@@ -1,0 +1,1019 @@
+{
+  "name": "LOGOSOM: Tjedni izvjestaj za vlasnika (Weekly Executive KPI Digest)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Ulaz i postavke\n- **Svaki ponedjeljak 08:00** (`Europe/Zagreb`): automatski pokrece izradu izvjestaja za prosli tjedan (pon-ned).\n- **Rucno: Demo pokretanje**: jednim klikom ukljucuje ugradjeni 2-tjedni demo skup podataka bez povezivanja tablice.\n- **Postavke**: centralno mjesto za naziv tvrtke, jezik (`hr`/`en`), valutu (`EUR`/`USD`), pragove upozorenja, kanale dostave i ID Google tablice.",
+        "height": 840,
+        "width": 760,
+        "color": 4
+      },
+      "id": "wf7-note-1",
+      "name": "Biljeska: 1. Ulaz i postavke",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. 3 modularna izvora podataka\n- U **Demo nacinu** ucitava gotovi 2-tjedni uzorak (racuni, upiti, operativa, recenzije).\n- U **Produkciji** paralelno cita 3 kartice Google tablice uz `retryOnFail` i graceful degradation (prazna kartica ne rusi izvjestaj):\n  1. `Racuni` (uplate, izdani i dospjeli racuni)\n  2. `Upiti_Ponude` (novi upiti, ponude, dobiveni poslovi, cekanja >48h)\n  3. `Operativa_Recenzije` (odradjeni poslovi, kasnjenja, Google recenzije)",
+        "height": 840,
+        "width": 1040,
+        "color": 6
+      },
+      "id": "wf7-note-2",
+      "name": "Biljeska: 2. 3 modularna izvora podataka",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. KPI motor, crvene zastavice i formatiranje\n- Racuna **6 kljucnih brojki** uz tjednu usporedbu (WoW) i sigurnu obradu dijeljenja s nulom.\n- Detektira **crvene zastavice** samo kada su prijedjeni pragovi (pad prihoda, dospjeli racuni, upiti bez odgovora >48h, kasnjenja, niska ocjena).\n- Automatski prepoznaje mirni tjedan (praznici/godisnji) bez `NaN` gresaka.\n- Generira **HTML e-mail** (citanje 45 s), plain-text, **Slack/WhatsApp sazetak** (<1000 znakova) i redak za arhivu na `hr` ili `en`.",
+        "height": 840,
+        "width": 760,
+        "color": 5
+      },
+      "id": "wf7-note-3",
+      "name": "Biljeska: 3. KPI motor i formatiranje",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Dostava i trajna arhiva\n- **Gmail**: salje pregledni mobilni HTML izvjestaj vlasniku (ako je `enable_email = true`).\n- **Slack / WhatsApp Webhook**: salje kratki 15-sekundni sazetak kada su ukljuceni u postavkama.\n- **Arhiva_Izvjestaja**: svaki tjedan dodaje jedan redak u Google tablicu za pracenje dugorocnog trenda.",
+        "height": 840,
+        "width": 1040,
+        "color": 3
+      },
+      "id": "wf7-note-4",
+      "name": "Biljeska: 4. Dostava i arhiva",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Obrada gresaka (Error Trigger)\n- Ako ponedjeljkom u 08:00 bilo koji cvor zakaze, automatski formatira alarm s tocnim vremenom (`Europe/Zagreb`), nazivom cvora i opisom greske te salje e-mail administratoru.",
+        "height": 300,
+        "width": 1040,
+        "color": 7
+      },
+      "id": "wf7-note-5",
+      "name": "Biljeska: 5. Obrada gresaka",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf7-schedule-trigger",
+      "name": "Svaki ponedjeljak 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1200,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "wf7-manual-trigger",
+      "name": "Rucno: Demo pokretanje",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "demo-1",
+              "name": "use_demo_data",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "demo-2",
+              "name": "demo_reference_date",
+              "value": "2026-12-21",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf7-demo-flag",
+      "name": "Oznaci demo nacin",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -980,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "company_name",
+              "value": "Primjer d.o.o.",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "owner_name",
+              "value": "Ivan Horvat",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "owner_email",
+              "value": "vlasnik@primjer.hr",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "admin_error_email",
+              "value": "admin@primjer.hr",
+              "type": "string"
+            },
+            {
+              "id": "cfg-5",
+              "name": "currency",
+              "value": "EUR",
+              "type": "string"
+            },
+            {
+              "id": "cfg-6",
+              "name": "language",
+              "value": "hr",
+              "type": "string"
+            },
+            {
+              "id": "cfg-7",
+              "name": "sheet_id",
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg-8",
+              "name": "tab_racuni",
+              "value": "Racuni",
+              "type": "string"
+            },
+            {
+              "id": "cfg-9",
+              "name": "tab_upiti",
+              "value": "Upiti_Ponude",
+              "type": "string"
+            },
+            {
+              "id": "cfg-10",
+              "name": "tab_operativa",
+              "value": "Operativa_Recenzije",
+              "type": "string"
+            },
+            {
+              "id": "cfg-11",
+              "name": "tab_arhiva",
+              "value": "Arhiva_Izvjestaja",
+              "type": "string"
+            },
+            {
+              "id": "cfg-12",
+              "name": "threshold_revenue_drop_pct",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "cfg-13",
+              "name": "threshold_overdue_count",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "cfg-14",
+              "name": "threshold_overdue_amount",
+              "value": 1500,
+              "type": "number"
+            },
+            {
+              "id": "cfg-15",
+              "name": "threshold_stalled_hours",
+              "value": 48,
+              "type": "number"
+            },
+            {
+              "id": "cfg-16",
+              "name": "threshold_overdue_tasks",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "cfg-17",
+              "name": "threshold_min_rating",
+              "value": 4.2,
+              "type": "number"
+            },
+            {
+              "id": "cfg-18",
+              "name": "enable_email",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-19",
+              "name": "enable_slack",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-20",
+              "name": "slack_webhook_url",
+              "value": "https://hooks.slack.com/services/YOUR/WEBHOOK/URL",
+              "type": "string"
+            },
+            {
+              "id": "cfg-21",
+              "name": "enable_whatsapp_webhook",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-22",
+              "name": "whatsapp_webhook_url",
+              "value": "https://your-whatsapp-gateway.example/webhook",
+              "type": "string"
+            },
+            {
+              "id": "cfg-23",
+              "name": "use_demo_data",
+              "value": "={{ $json.use_demo_data === true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-24",
+              "name": "reference_date",
+              "value": "={{ $json.demo_reference_date || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf7-config",
+      "name": "Postavke",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -740,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-demo",
+              "leftValue": "={{ $json.use_demo_data }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf7-if-demo",
+      "name": "IF Demo podaci",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -420,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Built-in 2-week demo dataset for 1-click live client demos (no Google Sheet needed)\nconst racuni = [\n  { racun_id: 'RAC-2026-101', datum_izdavanja: '2026-11-18', datum_dospijeca: '2026-12-02', datum_uplate: '', klijent: 'Adria Logistika d.o.o.', iznos: 820, status: 'dospjelo' },\n  { racun_id: 'RAC-2026-104', datum_izdavanja: '2026-11-24', datum_dospijeca: '2026-12-08', datum_uplate: '', klijent: 'Kvarner Gradnja d.o.o.', iznos: 910, status: 'dospjelo' },\n  { racun_id: 'RAC-2026-108', datum_izdavanja: '2026-12-01', datum_dospijeca: '2026-12-15', datum_uplate: '', klijent: 'Studio Slavonija j.d.o.o.', iznos: 450, status: 'dospjelo' },\n  { racun_id: 'RAC-2026-110', datum_izdavanja: '2026-12-04', datum_dospijeca: '2026-12-11', datum_uplate: '2026-12-08', klijent: 'Velebit Elektro d.o.o.', iznos: 1150, status: 'placeno' },\n  { racun_id: 'RAC-2026-111', datum_izdavanja: '2026-12-05', datum_dospijeca: '2026-12-12', datum_uplate: '2026-12-09', klijent: 'Bistro Korzo', iznos: 680, status: 'placeno' },\n  { racun_id: 'RAC-2026-112', datum_izdavanja: '2026-12-07', datum_dospijeca: '2026-12-14', datum_uplate: '2026-12-10', klijent: 'Poliklinika Drava', iznos: 1420, status: 'placeno' },\n  { racun_id: 'RAC-2026-113', datum_izdavanja: '2026-12-08', datum_dospijeca: '2026-12-15', datum_uplate: '2026-12-11', klijent: 'Auto Servis Baranja', iznos: 750, status: 'placeno' },\n  { racun_id: 'RAC-2026-114', datum_izdavanja: '2026-12-09', datum_dospijeca: '2026-12-16', datum_uplate: '2026-12-12', klijent: 'Ortopedija Centar d.o.o.', iznos: 850, status: 'placeno' },\n  { racun_id: 'RAC-2026-115', datum_izdavanja: '2026-12-11', datum_dospijeca: '2026-12-18', datum_uplate: '2026-12-14', klijent: 'Hotel Osijek Plus', iznos: 1380, status: 'placeno' },\n  { racun_id: 'RAC-2026-116', datum_izdavanja: '2026-12-12', datum_dospijeca: '2026-12-19', datum_uplate: '2026-12-15', klijent: 'Vinarija Erdut d.o.o.', iznos: 960, status: 'placeno' },\n  { racun_id: 'RAC-2026-117', datum_izdavanja: '2026-12-14', datum_dospijeca: '2026-12-21', datum_uplate: '2026-12-16', klijent: 'Klima Termo d.o.o.', iznos: 1120, status: 'placeno' },\n  { racun_id: 'RAC-2026-118', datum_izdavanja: '2026-12-15', datum_dospijeca: '2026-12-22', datum_uplate: '2026-12-17', klijent: 'Ljekarna Sjenjak', iznos: 840, status: 'placeno' },\n  { racun_id: 'RAC-2026-119', datum_izdavanja: '2026-12-16', datum_dospijeca: '2026-12-23', datum_uplate: '2026-12-18', klijent: 'Agro Produkt d.o.o.', iznos: 1290, status: 'placeno' },\n  { racun_id: 'RAC-2026-120', datum_izdavanja: '2026-12-17', datum_dospijeca: '2026-12-24', datum_uplate: '2026-12-19', klijent: 'Frizerski salon Aura', iznos: 650, status: 'placeno' },\n  { racun_id: 'RAC-2026-121', datum_izdavanja: '2026-12-18', datum_dospijeca: '2026-12-28', datum_uplate: '', klijent: 'Tehno Metal d.o.o.', iznos: 1100, status: 'otvoreno' },\n  { racun_id: 'RAC-2026-122', datum_izdavanja: '2026-12-19', datum_dospijeca: '2026-12-30', datum_uplate: '', klijent: 'Domus Nekretnine d.o.o.', iznos: 780, status: 'otvoreno' },\n];\n\nconst upiti = [\n  { upit_id: 'UP-201', datum_upita: '2026-12-07', klijent: 'Mlinar Transport', kanal: 'Web forma', status: 'dobiveno', vrijednost_ponude: 1200, datum_prvog_odgovora: '2026-12-07', datum_zatvaranja: '2026-12-10' },\n  { upit_id: 'UP-202', datum_upita: '2026-12-07', klijent: 'Caffe Bar Centar', kanal: 'Telefon', status: 'izgubljeno', vrijednost_ponude: 550, datum_prvog_odgovora: '2026-12-07', datum_zatvaranja: '2026-12-09' },\n  { upit_id: 'UP-203', datum_upita: '2026-12-08', klijent: 'Stomatologija Nova', kanal: 'Preporuka', status: 'dobiveno', vrijednost_ponude: 1650, datum_prvog_odgovora: '2026-12-08', datum_zatvaranja: '2026-12-11' },\n  { upit_id: 'UP-204', datum_upita: '2026-12-08', klijent: 'Optika Vid', kanal: 'Web forma', status: 'ponuda_poslana', vrijednost_ponude: 790, datum_prvog_odgovora: '2026-12-08', datum_zatvaranja: '' },\n  { upit_id: 'UP-205', datum_upita: '2026-12-09', klijent: 'Obrt Kolar', kanal: 'E-mail', status: 'izgubljeno', vrijednost_ponude: 480, datum_prvog_odgovora: '2026-12-09', datum_zatvaranja: '2026-12-12' },\n  { upit_id: 'UP-206', datum_upita: '2026-12-10', klijent: 'Restoran Dunav', kanal: 'Telefon', status: 'dobiveno', vrijednost_ponude: 980, datum_prvog_odgovora: '2026-12-10', datum_zatvaranja: '2026-12-13' },\n  { upit_id: 'UP-207', datum_upita: '2026-12-10', klijent: 'Apartmani Kopacki', kanal: 'Web forma', status: 'ponuda_poslana', vrijednost_ponude: 620, datum_prvog_odgovora: '2026-12-11', datum_zatvaranja: '' },\n  { upit_id: 'UP-208', datum_upita: '2026-12-11', klijent: 'Servis Bjelovar', kanal: 'E-mail', status: 'izgubljeno', vrijednost_ponude: 850, datum_prvog_odgovora: '2026-12-11', datum_zatvaranja: '2026-12-13' },\n  { upit_id: 'UP-209', datum_upita: '2026-12-12', klijent: 'Pekara Klas', kanal: 'Preporuka', status: 'ponuda_poslana', vrijednost_ponude: 700, datum_prvog_odgovora: '2026-12-12', datum_zatvaranja: '' },\n  { upit_id: 'UP-210', datum_upita: '2026-12-13', klijent: 'Knjigovodstvo Roko', kanal: 'Web forma', status: 'izgubljeno', vrijednost_ponude: 900, datum_prvog_odgovora: '2026-12-13', datum_zatvaranja: '2026-12-13' },\n  { upit_id: 'UP-211', datum_upita: '2026-12-14', klijent: 'Slavonija Solar d.o.o.', kanal: 'Preporuka', status: 'dobiveno', vrijednost_ponude: 2100, datum_prvog_odgovora: '2026-12-14', datum_zatvaranja: '2026-12-16' },\n  { upit_id: 'UP-212', datum_upita: '2026-12-14', klijent: 'Dental Studio M', kanal: 'Web forma', status: 'dobiveno', vrijednost_ponude: 1450, datum_prvog_odgovora: '2026-12-14', datum_zatvaranja: '2026-12-17' },\n  { upit_id: 'UP-213', datum_upita: '2026-12-15', klijent: 'Vukovar Logistika', kanal: 'E-mail', status: 'ponuda_poslana', vrijednost_ponude: 1850, datum_prvog_odgovora: '2026-12-15', datum_zatvaranja: '' },\n  { upit_id: 'UP-214', datum_upita: '2026-12-15', klijent: 'Apartmani Valpovo', kanal: 'Web forma', status: 'dobiveno', vrijednost_ponude: 890, datum_prvog_odgovora: '2026-12-15', datum_zatvaranja: '2026-12-18' },\n  { upit_id: 'UP-215', datum_upita: '2026-12-16', klijent: 'Zlatarna Kruna', kanal: 'Telefon', status: 'ponuda_poslana', vrijednost_ponude: 920, datum_prvog_odgovora: '2026-12-16', datum_zatvaranja: '' },\n  { upit_id: 'UP-216', datum_upita: '2026-12-16', klijent: 'Auto Kuca Istok', kanal: 'Preporuka', status: 'dobiveno', vrijednost_ponude: 1750, datum_prvog_odgovora: '2026-12-16', datum_zatvaranja: '2026-12-19' },\n  { upit_id: 'UP-217', datum_upita: '2026-12-17', klijent: 'Gradnja Plus d.o.o.', kanal: 'Web forma', status: 'novi', vrijednost_ponude: 0, datum_prvog_odgovora: '', datum_zatvaranja: '' },\n  { upit_id: 'UP-218', datum_upita: '2026-12-17', klijent: 'Fitnes Zona', kanal: 'Instagram', status: 'ponuda_poslana', vrijednost_ponude: 680, datum_prvog_odgovora: '2026-12-17', datum_zatvaranja: '' },\n  { upit_id: 'UP-219', datum_upita: '2026-12-18', klijent: 'Cvjecarnica Iris', kanal: 'Web forma', status: 'novi', vrijednost_ponude: 0, datum_prvog_odgovora: '', datum_zatvaranja: '' },\n  { upit_id: 'UP-220', datum_upita: '2026-12-18', klijent: 'Poliklinika Kvarner', kanal: 'Preporuka', status: 'dobiveno', vrijednost_ponude: 1950, datum_prvog_odgovora: '2026-12-18', datum_zatvaranja: '2026-12-20' },\n  { upit_id: 'UP-221', datum_upita: '2026-12-18', klijent: 'Termo Instalacije', kanal: 'Telefon', status: 'ponuda_poslana', vrijednost_ponude: 1120, datum_prvog_odgovora: '2026-12-18', datum_zatvaranja: '' },\n  { upit_id: 'UP-222', datum_upita: '2026-12-19', klijent: 'Studio Dizajn OS', kanal: 'E-mail', status: 'ponuda_poslana', vrijednost_ponude: 840, datum_prvog_odgovora: '2026-12-19', datum_zatvaranja: '' },\n  { upit_id: 'UP-223', datum_upita: '2026-12-19', klijent: 'Pekarnica Zito', kanal: 'Web forma', status: 'izgubljeno', vrijednost_ponude: 520, datum_prvog_odgovora: '2026-12-19', datum_zatvaranja: '2026-12-20' },\n  { upit_id: 'UP-224', datum_upita: '2026-12-20', klijent: 'Kafic Promenada', kanal: 'Telefon', status: 'novi', vrijednost_ponude: 0, datum_prvog_odgovora: '', datum_zatvaranja: '' },\n];\n\nconst operativa = [\n  { zapis_id: 'OP-301', tip: 'posao', datum: '2026-12-08', naziv_ili_klijent: 'Montaza opreme Velebit', status: 'odradeno', rok: '2026-12-08', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-302', tip: 'posao', datum: '2026-12-09', naziv_ili_klijent: 'Odrzavanje Bistro Korzo', status: 'odradeno', rok: '2026-12-09', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-303', tip: 'posao', datum: '2026-12-09', naziv_ili_klijent: 'Servis Poliklinika Drava', status: 'odradeno', rok: '2026-12-10', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-304', tip: 'posao', datum: '2026-12-10', naziv_ili_klijent: 'Isporuka Auto Servis Baranja', status: 'odradeno', rok: '2026-12-10', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-305', tip: 'posao', datum: '2026-12-11', naziv_ili_klijent: 'Instalacija Ortopedija Centar', status: 'odradeno', rok: '2026-12-11', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-306', tip: 'posao', datum: '2026-12-11', naziv_ili_klijent: 'Pregled sustava Mlinar', status: 'odradeno', rok: '2026-12-12', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-307', tip: 'posao', datum: '2026-12-12', naziv_ili_klijent: 'Postavljanje mreze Roko', status: 'odradeno', rok: '2026-12-12', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-308', tip: 'posao', datum: '2026-12-13', naziv_ili_klijent: 'Hitna intervencija Dunav', status: 'odradeno', rok: '2026-12-13', ocjena: '', komentar: '' },\n  { zapis_id: 'REV-401', tip: 'recenzija', datum: '2026-12-09', naziv_ili_klijent: 'Marko K.', status: 'objavljeno', rok: '', ocjena: 5, komentar: 'Brza i tocna usluga bez cekanja.' },\n  { zapis_id: 'REV-402', tip: 'recenzija', datum: '2026-12-12', naziv_ili_klijent: 'Ivana P.', status: 'objavljeno', rok: '', ocjena: 5, komentar: 'Sve dogovoreno ispostovano u roku.' },\n  { zapis_id: 'OP-309', tip: 'posao', datum: '2026-12-14', naziv_ili_klijent: 'Servis Hotel Osijek Plus', status: 'odradeno', rok: '2026-12-14', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-310', tip: 'posao', datum: '2026-12-15', naziv_ili_klijent: 'Isporuka Vinarija Erdut', status: 'odradeno', rok: '2026-12-15', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-311', tip: 'posao', datum: '2026-12-15', naziv_ili_klijent: 'Ugradnja Klima Termo', status: 'odradeno', rok: '2026-12-15', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-312', tip: 'posao', datum: '2026-12-16', naziv_ili_klijent: 'Odrzavanje Ljekarna Sjenjak', status: 'odradeno', rok: '2026-12-16', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-313', tip: 'posao', datum: '2026-12-17', naziv_ili_klijent: 'Projekt Agro Produkt', status: 'odradeno', rok: '2026-12-17', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-314', tip: 'posao', datum: '2026-12-17', naziv_ili_klijent: 'Uredjenje sustava Aura', status: 'odradeno', rok: '2026-12-17', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-315', tip: 'posao', datum: '2026-12-18', naziv_ili_klijent: 'Postavljanje Slavonija Solar', status: 'odradeno', rok: '2026-12-18', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-316', tip: 'posao', datum: '2026-12-18', naziv_ili_klijent: 'Servis Dental Studio M', status: 'odradeno', rok: '2026-12-18', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-317', tip: 'posao', datum: '2026-12-19', naziv_ili_klijent: 'Isporuka Auto Kuca Istok', status: 'odradeno', rok: '2026-12-19', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-318', tip: 'posao', datum: '2026-12-20', naziv_ili_klijent: 'Montaza Apartmani Valpovo', status: 'odradeno', rok: '2026-12-20', ocjena: '', komentar: '' },\n  { zapis_id: 'OP-319', tip: 'posao', datum: '2026-12-12', naziv_ili_klijent: 'Rekonstrukcija Tehno Metal', status: 'u_tijeku', rok: '2026-12-18', ocjena: '', komentar: 'Kasni isporuka dijelova od dobavljaca.' },\n  { zapis_id: 'REV-403', tip: 'recenzija', datum: '2026-12-15', naziv_ili_klijent: 'Luka M.', status: 'objavljeno', rok: '', ocjena: 5, komentar: 'Izvrsna komunikacija i uredan rad.' },\n  { zapis_id: 'REV-404', tip: 'recenzija', datum: '2026-12-17', naziv_ili_klijent: 'Ana S.', status: 'objavljeno', rok: '', ocjena: 5, komentar: 'Preporuka svima u Osijeku.' },\n  { zapis_id: 'REV-405', tip: 'recenzija', datum: '2026-12-19', naziv_ili_klijent: 'Petar B.', status: 'objavljeno', rok: '', ocjena: 4, komentar: 'Kvalitetno odradjeno, mali pomak termina.' },\n];\n\nreturn [{ json: { mode: 'demo', racuni, upiti, operativa } }];"
+      },
+      "id": "wf7-demo-dataset",
+      "name": "Ucitaj demo podatke",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.tab_racuni }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "wf7-read-racuni",
+      "name": "Procitaj: Racuni",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.tab_upiti }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "wf7-read-upiti",
+      "name": "Procitaj: Upiti_Ponude",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.tab_operativa }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "wf7-read-operativa",
+      "name": "Procitaj: Operativa_Recenzije",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "wf7-merge-sources",
+      "name": "Spoji 3 izvora",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        280,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// KPI & Red-Flag Engine: computes 6 executive KPIs with safe WoW math, red flags, and quiet-week handling\nconst cfg = $('Postavke').first().json;\nconst inputItems = $input.all().map((i) => i.json || {});\nconst isDemo = inputItems.length === 1 && inputItems[0].mode === 'demo';\n\nfunction safeRows(nodeName) {\n  try {\n    return $(nodeName)\n      .all()\n      .map((i) => i.json || {})\n      .filter((row) => Object.keys(row).length > 0 && !row.error);\n  } catch (e) {\n    return [];\n  }\n}\n\nconst racuni = isDemo ? (inputItems[0].racuni || []) : safeRows('Procitaj: Racuni');\nconst upiti = isDemo ? (inputItems[0].upiti || []) : safeRows('Procitaj: Upiti_Ponude');\nconst operativa = isDemo ? (inputItems[0].operativa || []) : safeRows('Procitaj: Operativa_Recenzije');\n\nconst lang = String(cfg.language || 'hr').toLowerCase() === 'en' ? 'en' : 'hr';\nconst currency = String(cfg.currency || 'EUR').toUpperCase() === 'USD' ? 'USD' : 'EUR';\n\nfunction toNum(v) {\n  if (v === null || v === undefined || v === '') return 0;\n  const cleaned = String(v).replace(/[^0-9.,-]/g, '').replace(',', '.');\n  const n = Number(cleaned);\n  return Number.isFinite(n) ? n : 0;\n}\n\nfunction parseIsoDate(str) {\n  if (!str) return null;\n  const s = String(str).trim();\n  const m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!m) return null;\n  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));\n}\n\nfunction formatYmd(dateObj) {\n  const y = dateObj.getUTCFullYear();\n  const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');\n  const d = String(dateObj.getUTCDate()).padStart(2, '0');\n  return y + '-' + m + '-' + d;\n}\n\nfunction formatDisplayDate(dateObj, language) {\n  const y = dateObj.getUTCFullYear();\n  const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');\n  const d = String(dateObj.getUTCDate()).padStart(2, '0');\n  return language === 'en' ? (y + '-' + m + '-' + d) : (d + '.' + m + '.' + y + '.');\n}\n\nfunction addDays(dateObj, days) {\n  const d = new Date(dateObj.getTime());\n  d.setUTCDate(d.getUTCDate() + days);\n  return d;\n}\n\nfunction getReferenceDateUtc() {\n  const override = parseIsoDate(cfg.reference_date);\n  if (override) return override;\n  const parts = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'Europe/Zagreb',\n    year: 'numeric',\n    month: '2-digit',\n    day: '2-digit',\n  }).formatToParts(new Date());\n  const y = Number(parts.find((p) => p.type === 'year').value);\n  const m = Number(parts.find((p) => p.type === 'month').value);\n  const d = Number(parts.find((p) => p.type === 'day').value);\n  return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));\n}\n\n// Determine the just-finished reporting week (Monday..Sunday) before referenceDate\nconst refDate = getReferenceDateUtc();\nconst dow = refDate.getUTCDay(); // 0=Sun, 1=Mon, ...\nconst daysSinceMonday = dow === 0 ? 6 : dow - 1;\nconst thisWeekMonday = addDays(refDate, -daysSinceMonday);\nconst currStart = addDays(thisWeekMonday, -7);\nconst currEnd = addDays(thisWeekMonday, -1);\nconst prevStart = addDays(thisWeekMonday, -14);\nconst prevEnd = addDays(thisWeekMonday, -8);\n\nfunction inRange(dateStr, startObj, endObj) {\n  const d = parseIsoDate(dateStr);\n  if (!d) return false;\n  return d.getTime() >= startObj.getTime() && d.getTime() <= endObj.getTime();\n}\n\nfunction computeWow(curr, prev, language) {\n  const delta = Number((curr - prev).toFixed(2));\n  if (prev === 0 && curr === 0) {\n    return { delta: 0, pct: 0, direction: 'flat', label: '0%' };\n  }\n  if (prev === 0 && curr > 0) {\n    return {\n      delta,\n      pct: null,\n      direction: 'up',\n      label: language === 'en' ? 'new (prev 0)' : 'novi rast (prosli tj. 0)',\n    };\n  }\n  const pct = Number((((curr - prev) / Math.abs(prev)) * 100).toFixed(1));\n  const direction = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';\n  const sign = pct > 0 ? '+' : '';\n  return { delta, pct, direction, label: sign + pct + '%' };\n}\n\nfunction normStatus(s) {\n  return String(s || '').trim().toLowerCase();\n}\n\n// 1. Prihodi i racuni (Revenue & Invoices)\nlet paidCurr = 0;\nlet paidPrev = 0;\nlet issuedCurrCount = 0;\nlet overdueCount = 0;\nlet overdueAmount = 0;\nlet openNotDueCount = 0;\nlet openNotDueAmount = 0;\nconst overdueClients = [];\n\nfor (const r of racuni) {\n  const st = normStatus(r.status);\n  const amount = toNum(r.iznos);\n  const isPaid = st === 'placeno' || st === 'paid';\n  const isOverdueStatus = st === 'dospjelo' || st === 'overdue';\n  const isOpenStatus = st === 'otvoreno' || st === 'open';\n\n  if (inRange(r.datum_izdavanja, currStart, currEnd)) {\n    issuedCurrCount += 1;\n  }\n  if (isPaid) {\n    const payDate = r.datum_uplate || r.datum_izdavanja;\n    if (inRange(payDate, currStart, currEnd)) paidCurr += amount;\n    if (inRange(payDate, prevStart, prevEnd)) paidPrev += amount;\n  } else {\n    const dueDate = parseIsoDate(r.datum_dospijeca);\n    const pastDue = dueDate !== null && dueDate.getTime() < refDate.getTime();\n    if (isOverdueStatus || (isOpenStatus && pastDue)) {\n      overdueCount += 1;\n      overdueAmount += amount;\n      if (r.klijent) overdueClients.push(String(r.klijent));\n    } else if (isOpenStatus) {\n      openNotDueCount += 1;\n      openNotDueAmount += amount;\n    }\n  }\n}\n\npaidCurr = Number(paidCurr.toFixed(2));\npaidPrev = Number(paidPrev.toFixed(2));\noverdueAmount = Number(overdueAmount.toFixed(2));\nopenNotDueAmount = Number(openNotDueAmount.toFixed(2));\nconst revenueWow = computeWow(paidCurr, paidPrev, lang);\n\n// 2. Upiti i prodaja (Leads, Quotes & Conversions)\nlet leadsCurr = 0;\nlet leadsPrev = 0;\nlet quotesSentCurr = 0;\nlet quotesValueCurr = 0;\nlet wonCurr = 0;\nlet wonPrev = 0;\nlet wonValueCurr = 0;\nconst stalledLeads = [];\nconst stalledHoursThreshold = Math.max(1, toNum(cfg.threshold_stalled_hours || 48));\n\nfor (const u of upiti) {\n  const st = normStatus(u.status);\n  const val = toNum(u.vrijednost_ponude);\n  if (inRange(u.datum_upita, currStart, currEnd)) {\n    leadsCurr += 1;\n    if (st === 'ponuda_poslana' || st === 'quote_sent' || st === 'dobiveno' || st === 'won') {\n      quotesSentCurr += 1;\n      quotesValueCurr += val;\n    }\n  }\n  if (inRange(u.datum_upita, prevStart, prevEnd)) {\n    leadsPrev += 1;\n  }\n  if (st === 'dobiveno' || st === 'won') {\n    const closeDate = u.datum_zatvaranja || u.datum_upita;\n    if (inRange(closeDate, currStart, currEnd)) {\n      wonCurr += 1;\n      wonValueCurr += val;\n    }\n    if (inRange(closeDate, prevStart, prevEnd)) {\n      wonPrev += 1;\n    }\n  }\n  // Stalled leads: status new/novi and no first reply, older than threshold hours before refDate\n  const isNew = st === 'novi' || st === 'new';\n  const hasReply = String(u.datum_prvog_odgovora || '').trim().length > 0;\n  if (isNew && !hasReply) {\n    const inquiryDate = parseIsoDate(u.datum_upita);\n    if (inquiryDate) {\n      const ageHours = (refDate.getTime() - inquiryDate.getTime()) / (1000 * 60 * 60);\n      if (ageHours >= stalledHoursThreshold) {\n        stalledLeads.push({\n          id: u.upit_id || '',\n          client: u.klijent || '',\n          date: u.datum_upita || '',\n          age_hours: Math.round(ageHours),\n        });\n      }\n    }\n  }\n}\n\nquotesValueCurr = Number(quotesValueCurr.toFixed(2));\nwonValueCurr = Number(wonValueCurr.toFixed(2));\nconst leadsWow = computeWow(leadsCurr, leadsPrev, lang);\nconst wonWow = computeWow(wonCurr, wonPrev, lang);\nconst conversionRateCurr = leadsCurr > 0 ? Number(((wonCurr / leadsCurr) * 100).toFixed(1)) : 0;\n\n// 3. Operativa i zadovoljstvo (Operations & Reviews)\nlet jobsCurr = 0;\nlet jobsPrev = 0;\nconst overdueTasks = [];\nlet reviewsCurrCount = 0;\nlet reviewsCurrSum = 0;\nlet reviewsPrevCount = 0;\nlet reviewsPrevSum = 0;\n\nfor (const op of operativa) {\n  const tip = normStatus(op.tip);\n  const st = normStatus(op.status);\n  if (tip === 'posao' || tip === 'job' || tip === 'zadatak' || tip === 'task') {\n    const isDone = st === 'odradeno' || st === 'completed' || st === 'done';\n    if (isDone) {\n      if (inRange(op.datum, currStart, currEnd)) jobsCurr += 1;\n      if (inRange(op.datum, prevStart, prevEnd)) jobsPrev += 1;\n    } else {\n      const due = parseIsoDate(op.rok);\n      if (due && due.getTime() < refDate.getTime()) {\n        overdueTasks.push({\n          id: op.zapis_id || '',\n          name: op.naziv_ili_klijent || '',\n          due: op.rok || '',\n        });\n      }\n    }\n  } else if (tip === 'recenzija' || tip === 'review') {\n    const rating = toNum(op.ocjena);\n    if (rating > 0) {\n      if (inRange(op.datum, currStart, currEnd)) {\n        reviewsCurrCount += 1;\n        reviewsCurrSum += rating;\n      }\n      if (inRange(op.datum, prevStart, prevEnd)) {\n        reviewsPrevCount += 1;\n        reviewsPrevSum += rating;\n      }\n    }\n  }\n}\n\nconst jobsWow = computeWow(jobsCurr, jobsPrev, lang);\nconst avgRatingCurr = reviewsCurrCount > 0 ? Number((reviewsCurrSum / reviewsCurrCount).toFixed(2)) : null;\nconst avgRatingPrev = reviewsPrevCount > 0 ? Number((reviewsPrevSum / reviewsPrevCount).toFixed(2)) : null;\n\n// Anti-noise / Quiet week check\nconst isQuietWeek =\n  paidCurr === 0 &&\n  leadsCurr === 0 &&\n  wonCurr === 0 &&\n  jobsCurr === 0 &&\n  reviewsCurrCount === 0;\n\n// Deterministic Red-Flag Detector\nconst redFlags = [];\nconst revDropThreshold = Math.abs(toNum(cfg.threshold_revenue_drop_pct || 20));\nconst overdueCountThreshold = Math.max(1, toNum(cfg.threshold_overdue_count || 2));\nconst overdueAmountThreshold = Math.max(1, toNum(cfg.threshold_overdue_amount || 1500));\nconst overdueTasksThreshold = Math.max(1, toNum(cfg.threshold_overdue_tasks || 1));\nconst minRatingThreshold = toNum(cfg.threshold_min_rating || 4.2);\n\nfunction fmtMoneyShort(val) {\n  const rounded = Math.round(val);\n  if (currency === 'USD') return '$' + rounded.toLocaleString('en-US');\n  return lang === 'en'\n    ? ('EUR ' + rounded.toLocaleString('en-US'))\n    : (rounded.toLocaleString('de-DE') + ' EUR');\n}\n\nif (!isQuietWeek && paidPrev > 0 && revenueWow.pct !== null && revenueWow.pct <= -revDropThreshold) {\n  redFlags.push({\n    code: 'REVENUE_DROP',\n    severity: 'high',\n    message: lang === 'en'\n      ? ('Paid revenue dropped ' + revenueWow.pct + '% vs last week (' + fmtMoneyShort(paidCurr) + ' vs ' + fmtMoneyShort(paidPrev) + ').')\n      : ('Naplaceni prihod pao je ' + revenueWow.pct + '% u odnosu na prosli tjedan (' + fmtMoneyShort(paidCurr) + ' vs ' + fmtMoneyShort(paidPrev) + ').'),\n  });\n}\n\nif (overdueCount >= overdueCountThreshold || overdueAmount >= overdueAmountThreshold) {\n  redFlags.push({\n    code: 'OVERDUE_INVOICES',\n    severity: 'high',\n    message: lang === 'en'\n      ? (overdueCount + ' overdue invoices totaling ' + fmtMoneyShort(overdueAmount) + ' require follow-up.')\n      : (overdueCount + ' dospjela racuna ukupno ' + fmtMoneyShort(overdueAmount) + ' cekaju naplatu.'),\n  });\n}\n\nif (stalledLeads.length > 0) {\n  const names = stalledLeads.slice(0, 3).map((l) => l.client).join(', ');\n  redFlags.push({\n    code: 'STALLED_LEADS',\n    severity: 'medium',\n    message: lang === 'en'\n      ? (stalledLeads.length + ' inquiry(ies) waiting over ' + stalledHoursThreshold + 'h without reply: ' + names + '.')\n      : (stalledLeads.length + ' upit(a) ceka vise od ' + stalledHoursThreshold + 'h bez odgovora: ' + names + '.'),\n  });\n}\n\nif (overdueTasks.length >= overdueTasksThreshold) {\n  const taskNames = overdueTasks.slice(0, 2).map((t) => t.name).join(', ');\n  redFlags.push({\n    code: 'OVERDUE_TASKS',\n    severity: 'medium',\n    message: lang === 'en'\n      ? (overdueTasks.length + ' operational task(s) past due: ' + taskNames + '.')\n      : (overdueTasks.length + ' operativni zadatak kasni s rokom: ' + taskNames + '.'),\n  });\n}\n\nif (avgRatingCurr !== null && avgRatingCurr < minRatingThreshold) {\n  redFlags.push({\n    code: 'LOW_RATING',\n    severity: 'medium',\n    message: lang === 'en'\n      ? ('Average weekly review rating is ' + avgRatingCurr + '/5 (below ' + minRatingThreshold + ' target).')\n      : ('Prosjecna tjedna ocjena recenzija je ' + avgRatingCurr + '/5 (ispod praga ' + minRatingThreshold + ').'),\n  });\n}\n\n// Top 3 concrete Monday morning action items\nconst actions = [];\nif (stalledLeads.length > 0) {\n  actions.push(lang === 'en'\n    ? ('Reply immediately to ' + stalledLeads.length + ' stalled lead(s): ' + stalledLeads.map((l) => l.client).join(', ') + '.')\n    : ('Odgovoriti danas na ' + stalledLeads.length + ' upit(a) na cekanju: ' + stalledLeads.map((l) => l.client).join(', ') + '.'));\n}\nif (overdueCount > 0) {\n  actions.push(lang === 'en'\n    ? ('Follow up on ' + overdueCount + ' overdue invoice(s) (' + fmtMoneyShort(overdueAmount) + ') starting with ' + (overdueClients[0] || 'oldest invoice') + '.')\n    : ('Provjeriti naplatu za ' + overdueCount + ' dospjela racuna (' + fmtMoneyShort(overdueAmount) + '), poceti s ' + (overdueClients[0] || 'najstarijim racunom') + '.'));\n}\nif (overdueTasks.length > 0) {\n  actions.push(lang === 'en'\n    ? ('Unblock overdue job: ' + overdueTasks[0].name + ' (due ' + overdueTasks[0].due + ').')\n    : ('Rijesiti kasnjenje na poslu: ' + overdueTasks[0].name + ' (rok ' + overdueTasks[0].due + ').'));\n}\nif (actions.length < 3) {\n  if (isQuietWeek) {\n    actions.push(lang === 'en'\n      ? 'Confirm all sheets are updated after the quiet week and schedule outbound check-ins.'\n      : 'Provjeriti jesu li tablice azurirane nakon mirnog tjedna i isplanirati tjedne prioritete.');\n  } else {\n    actions.push(lang === 'en'\n      ? ('Follow up on ' + quotesSentCurr + ' open quote(s) worth ' + fmtMoneyShort(quotesValueCurr) + ' from last week.')\n      : ('Javiti se klijentima za ' + quotesSentCurr + ' poslane ponude iz proslog tjedna (' + fmtMoneyShort(quotesValueCurr) + ').'));\n  }\n}\nif (actions.length < 3) {\n  actions.push(lang === 'en'\n    ? ('Thank recent clients and request Google reviews from the ' + jobsCurr + ' completed jobs.')\n    : ('Zahvaliti zadovoljnim klijentima i zatraziti recenziju za ' + jobsCurr + ' odradjena posla.'));\n}\n\nconst periodLabel = formatDisplayDate(currStart, lang) + ' - ' + formatDisplayDate(currEnd, lang);\n\nreturn [{\n  json: {\n    meta: {\n      company_name: cfg.company_name || 'Primjer d.o.o.',\n      owner_name: cfg.owner_name || '',\n      owner_email: cfg.owner_email || '',\n      language: lang,\n      currency,\n      report_date: formatYmd(refDate),\n      period_start: formatYmd(currStart),\n      period_end: formatYmd(currEnd),\n      period_label: periodLabel,\n      is_demo: isDemo,\n      is_quiet_week: isQuietWeek,\n    },\n    kpis: {\n      revenue: {\n        current: paidCurr,\n        previous: paidPrev,\n        issued_count: issuedCurrCount,\n        wow: revenueWow,\n      },\n      leads: {\n        current: leadsCurr,\n        previous: leadsPrev,\n        quotes_sent: quotesSentCurr,\n        quotes_value: quotesValueCurr,\n        stalled_count: stalledLeads.length,\n        wow: leadsWow,\n      },\n      deals: {\n        won_current: wonCurr,\n        won_previous: wonPrev,\n        won_value: wonValueCurr,\n        conversion_rate_pct: conversionRateCurr,\n        wow: wonWow,\n      },\n      receivables: {\n        overdue_count: overdueCount,\n        overdue_amount: overdueAmount,\n        open_not_due_count: openNotDueCount,\n        open_not_due_amount: openNotDueAmount,\n      },\n      operations: {\n        completed_current: jobsCurr,\n        completed_previous: jobsPrev,\n        overdue_tasks_count: overdueTasks.length,\n        wow: jobsWow,\n      },\n      reviews: {\n        new_count: reviewsCurrCount,\n        avg_rating: avgRatingCurr,\n        prev_avg_rating: avgRatingPrev,\n      },\n    },\n    red_flags: redFlags,\n    top_actions: actions.slice(0, 3),\n    details: {\n      stalled_leads: stalledLeads,\n      overdue_tasks: overdueTasks,\n      overdue_clients: overdueClients,\n    },\n  },\n}];"
+      },
+      "id": "wf7-kpi-engine",
+      "name": "Izracun 6 KPI-jeva i crvenih zastavica",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Dual Formatter: builds mobile-readable HTML email, plain-text fallback, compact Slack/WhatsApp summary, and Archive row\nconst data = $input.first().json;\nconst cfg = $('Postavke').first().json;\nconst { meta, kpis, red_flags, top_actions } = data;\nconst isEn = meta.language === 'en';\nconst currency = meta.currency;\n\nfunction escHtml(str) {\n  return String(str || '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\nfunction fmtMoney(val) {\n  const num = Number(val || 0);\n  if (currency === 'USD') {\n    return '$' + Math.round(num).toLocaleString('en-US');\n  }\n  return isEn\n    ? ('EUR ' + Math.round(num).toLocaleString('en-US'))\n    : (Math.round(num).toLocaleString('de-DE') + ' EUR');\n}\n\nfunction wowBadge(wow) {\n  if (wow.direction === 'up') return { arrow: '&#9650;', textArrow: '↑', color: '#15803d', bg: '#dcfce7', text: wow.label };\n  if (wow.direction === 'down') return { arrow: '&#9660;', textArrow: '↓', color: '#b91c1c', bg: '#fee2e2', text: wow.label };\n  return { arrow: '&#9679;', textArrow: '=', color: '#475569', bg: '#f1f5f9', text: wow.label };\n}\n\nconst revB = wowBadge(kpis.revenue.wow);\nconst leadB = wowBadge(kpis.leads.wow);\nconst dealB = wowBadge(kpis.deals.wow);\nconst opsB = wowBadge(kpis.operations.wow);\n\nconst ratingDisplay = kpis.reviews.avg_rating !== null\n  ? (kpis.reviews.avg_rating.toFixed(2) + ' / 5')\n  : (isEn ? 'No new' : 'Bez novih');\n\nconst subject = meta.is_quiet_week\n  ? (isEn\n      ? ('[' + meta.company_name + '] Weekly Summary (' + meta.period_label + '): Quiet week')\n      : ('[' + meta.company_name + '] Tjedni izvjestaj (' + meta.period_label + '): Mirni tjedan'))\n  : (isEn\n      ? ('[' + meta.company_name + '] Weekly KPI Digest (' + meta.period_label + ')' + (red_flags.length ? ' | ' + red_flags.length + ' Alert(s)' : ''))\n      : ('[' + meta.company_name + '] Tjedni izvjestaj (' + meta.period_label + ')' + (red_flags.length ? ' | ' + red_flags.length + ' upozorenja' : '')));\n\n// Quiet week banner\nconst quietBannerHtml = meta.is_quiet_week\n  ? ('<div style=\"background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:14px 16px;margin:0 0 16px 0;color:#334155;font-size:14px;\">' +\n     '<strong>' + (isEn ? 'Quiet week with no new recorded activity.' : 'Mirni tjedan bez novih unosa.') + '</strong> ' +\n     (isEn\n       ? 'Zero paid invoices, leads, completed jobs, and reviews were logged in this period.'\n       : 'U ovom razdoblju nije bilo novih uplata, upita, odradjenih poslova ni recenzija.') +\n     '</div>')\n  : '';\n\n// Red flags box at top\nconst redFlagsHtml = red_flags.length > 0\n  ? ('<div style=\"background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;padding:14px 16px;margin:0 0 18px 0;\">' +\n     '<div style=\"font-weight:700;color:#991b1b;font-size:14px;margin-bottom:6px;\">' +\n     (isEn ? ('Attention Needed (' + red_flags.length + ')') : ('Crvene zastavice (' + red_flags.length + ')')) +\n     '</div><ul style=\"margin:0;padding-left:18px;color:#7f1d1d;font-size:13px;line-height:1.5;\">' +\n     red_flags.map((f) => '<li>' + escHtml(f.message) + '</li>').join('') +\n     '</ul></div>')\n  : ('<div style=\"background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:12px 16px;margin:0 0 18px 0;color:#166534;font-size:13px;font-weight:600;\">' +\n     (isEn ? 'All key thresholds are green this week.' : 'Svi kljucni pragovi su u zelenom ovaj tjedan.') +\n     '</div>');\n\nfunction kpiCard(title, mainVal, subText, badge) {\n  const badgeHtml = badge\n    ? ('<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:' + badge.color + ';background:' + badge.bg + ';\">' + badge.arrow + ' ' + escHtml(badge.text) + '</span>')\n    : '';\n  return '<td width=\"50%\" valign=\"top\" style=\"padding:6px;\">' +\n    '<div style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:14px;\">' +\n    '<div style=\"font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;\">' + escHtml(title) + '</div>' +\n    '<div style=\"font-size:22px;font-weight:700;color:#0f172a;margin-bottom:6px;\">' + escHtml(mainVal) + '</div>' +\n    '<div style=\"font-size:12px;color:#475569;line-height:1.4;\">' + badgeHtml + (badgeHtml ? ' ' : '') + escHtml(subText) + '</div>' +\n    '</div></td>';\n}\n\nconst kpiGridHtml =\n  '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;margin:0 -6px 14px -6px;\">' +\n  '<tr>' +\n    kpiCard(\n      isEn ? '1. Paid Revenue' : '1. Naplaceni prihod',\n      fmtMoney(kpis.revenue.current),\n      (isEn ? 'Prev: ' : 'Prosli tj.: ') + fmtMoney(kpis.revenue.previous),\n      revB\n    ) +\n    kpiCard(\n      isEn ? '2. New Inquiries' : '2. Novi upiti',\n      String(kpis.leads.current),\n      (isEn ? 'Quotes: ' : 'Ponude: ') + kpis.leads.quotes_sent + ' (' + fmtMoney(kpis.leads.quotes_value) + ')',\n      leadB\n    ) +\n  '</tr><tr>' +\n    kpiCard(\n      isEn ? '3. Won Deals & Conv.' : '3. Dobiveni poslovi',\n      kpis.deals.won_current + ' (' + kpis.deals.conversion_rate_pct + '%)',\n      (isEn ? 'Value: ' : 'Vrijednost: ') + fmtMoney(kpis.deals.won_value),\n      dealB\n    ) +\n    kpiCard(\n      isEn ? '4. Overdue Invoices' : '4. Dospjeli racuni',\n      kpis.receivables.overdue_count + ' (' + fmtMoney(kpis.receivables.overdue_amount) + ')',\n      (isEn ? 'Open not due: ' : 'Otvoreno u roku: ') + kpis.receivables.open_not_due_count,\n      null\n    ) +\n  '</tr><tr>' +\n    kpiCard(\n      isEn ? '5. Completed Jobs' : '5. Odradjeni poslovi',\n      String(kpis.operations.completed_current),\n      (isEn ? 'Overdue tasks: ' : 'Kasnjenja: ') + kpis.operations.overdue_tasks_count,\n      opsB\n    ) +\n    kpiCard(\n      isEn ? '6. Reviews & Rating' : '6. Ocjena i recenzije',\n      ratingDisplay,\n      (isEn ? 'New reviews: ' : 'Nove recenzije: ') + kpis.reviews.new_count,\n      null\n    ) +\n  '</tr></table>';\n\nconst actionsHtml =\n  '<div style=\"background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;margin-top:8px;\">' +\n  '<div style=\"font-weight:700;color:#0f172a;font-size:14px;margin-bottom:8px;\">' +\n  (isEn ? 'Top 3 Priorities for Monday Morning' : 'Top 3 poteza za ponedjeljak ujutro') +\n  '</div><ol style=\"margin:0;padding-left:20px;color:#334155;font-size:13px;line-height:1.6;\">' +\n  top_actions.map((a) => '<li>' + escHtml(a) + '</li>').join('') +\n  '</ol></div>';\n\nconst emailHtml =\n  '<!DOCTYPE html><html><body style=\"margin:0;padding:16px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;\">' +\n  '<div style=\"max-width:640px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;\">' +\n    '<div style=\"background:#0f172a;color:#ffffff;padding:20px 24px;\">' +\n      '<div style=\"font-size:12px;text-transform:uppercase;letter-spacing:0.8px;color:#94a3b8;\">' + escHtml(meta.company_name) + '</div>' +\n      '<div style=\"font-size:20px;font-weight:700;margin-top:4px;\">' + (isEn ? 'Weekly Executive KPI Digest' : 'Tjedni izvjestaj za vlasnika') + '</div>' +\n      '<div style=\"font-size:13px;color:#cbd5e1;margin-top:4px;\">' + (isEn ? 'Period: ' : 'Razdoblje: ') + escHtml(meta.period_label) + (meta.is_demo ? ' (DEMO)' : '') + '</div>' +\n    '</div>' +\n    '<div style=\"padding:20px 24px;\">' +\n      quietBannerHtml +\n      redFlagsHtml +\n      kpiGridHtml +\n      actionsHtml +\n      '<div style=\"font-size:11px;color:#94a3b8;margin-top:18px;text-align:center;\">' +\n        (isEn ? 'Automated weekly report generated on ' : 'Automatski tjedni izvjestaj generiran ') + escHtml(meta.report_date) + ' (Europe/Zagreb)' +\n      '</div>' +\n    '</div>' +\n  '</div></body></html>';\n\n// Plain-text fallback\nconst plainLines = [\n  meta.company_name + ' | ' + (isEn ? 'Weekly KPI Digest' : 'Tjedni izvjestaj') + ' (' + meta.period_label + ')',\n  '',\n  meta.is_quiet_week\n    ? (isEn ? 'Note: Quiet week with no new recorded activity.' : 'Napomena: Mirni tjedan bez novih unosa.')\n    : null,\n  red_flags.length\n    ? ((isEn ? 'ALERTS:' : 'CRVENE ZASTAVICE:') + '\\n' + red_flags.map((f) => '- ' + f.message).join('\\n'))\n    : (isEn ? 'Status: All thresholds green.' : 'Status: Svi pragovi u zelenom.'),\n  '',\n  '1. ' + (isEn ? 'Paid revenue: ' : 'Naplaceni prihod: ') + fmtMoney(kpis.revenue.current) + ' (' + revB.textArrow + ' ' + revB.text + ')',\n  '2. ' + (isEn ? 'New inquiries: ' : 'Novi upiti: ') + kpis.leads.current + ' (' + leadB.textArrow + ' ' + leadB.text + ')',\n  '3. ' + (isEn ? 'Won deals: ' : 'Dobiveni poslovi: ') + kpis.deals.won_current + ' (' + kpis.deals.conversion_rate_pct + '% conv.)',\n  '4. ' + (isEn ? 'Overdue invoices: ' : 'Dospjeli racuni: ') + kpis.receivables.overdue_count + ' (' + fmtMoney(kpis.receivables.overdue_amount) + ')',\n  '5. ' + (isEn ? 'Completed jobs: ' : 'Odradjeni poslovi: ') + kpis.operations.completed_current + ' (' + (isEn ? 'overdue: ' : 'kasnjenja: ') + kpis.operations.overdue_tasks_count + ')',\n  '6. ' + (isEn ? 'Reviews: ' : 'Recenzije: ') + ratingDisplay + ' (' + kpis.reviews.new_count + ' ' + (isEn ? 'new' : 'novih') + ')',\n  '',\n  (isEn ? 'TOP 3 PRIORITIES:' : 'TOP 3 POTEZA:'),\n  ...top_actions.map((a, idx) => (idx + 1) + '. ' + a),\n].filter((l) => l !== null);\nconst emailText = plainLines.join('\\n');\n\n// Compact Slack / WhatsApp message (< 1,000 chars, 15-second scan)\nconst compactLines = [\n  '*' + meta.company_name + '* | ' + (isEn ? 'Weekly KPI' : 'Tjedni KPI') + ' (' + meta.period_label + ')',\n  meta.is_quiet_week\n    ? (isEn ? '_Quiet week: no new activity recorded._' : '_Mirni tjedan bez novih unosa._')\n    : null,\n  '1) ' + (isEn ? 'Revenue: ' : 'Prihod: ') + fmtMoney(kpis.revenue.current) + ' (' + revB.textArrow + ' ' + revB.text + ')',\n  '2) ' + (isEn ? 'Leads: ' : 'Upiti: ') + kpis.leads.current + ' (' + leadB.textArrow + ' ' + leadB.text + ')',\n  '3) ' + (isEn ? 'Won: ' : 'Dobiveno: ') + kpis.deals.won_current + ' (' + kpis.deals.conversion_rate_pct + '%)',\n  '4) ' + (isEn ? 'Overdue: ' : 'Dospjelo: ') + kpis.receivables.overdue_count + ' (' + fmtMoney(kpis.receivables.overdue_amount) + ')',\n  '5) ' + (isEn ? 'Jobs: ' : 'Poslovi: ') + kpis.operations.completed_current + ' | ' + (isEn ? 'Late: ' : 'Kasni: ') + kpis.operations.overdue_tasks_count,\n  '6) ' + (isEn ? 'Rating: ' : 'Ocjena: ') + ratingDisplay + ' (' + kpis.reviews.new_count + ')',\n  red_flags.length\n    ? ('*' + (isEn ? 'Alerts' : 'Upozorenja') + ' (' + red_flags.length + '):* ' + red_flags.map((f) => f.message).join(' | '))\n    : (isEn ? 'Status: All green.' : 'Status: Sve u zelenom.'),\n].filter((l) => l !== null);\n\nlet compactMessage = compactLines.join('\\n');\nif (compactMessage.length > 980) {\n  compactMessage = compactMessage.slice(0, 977) + '...';\n}\n\n// Archive row matching arhiva_izvjestaja_template.csv\nconst archiveRow = {\n  datum_izvjestaja: meta.report_date,\n  razdoblje: meta.period_label,\n  tvrtka: meta.company_name,\n  valuta: currency,\n  naplaceni_prihod: kpis.revenue.current,\n  prihod_wow_pct: kpis.revenue.wow.pct !== null ? kpis.revenue.wow.pct : 'novo',\n  novi_upiti: kpis.leads.current,\n  upiti_wow_pct: kpis.leads.wow.pct !== null ? kpis.leads.wow.pct : 'novo',\n  dobiveni_poslovi: kpis.deals.won_current,\n  stopa_konverzije_pct: kpis.deals.conversion_rate_pct,\n  dospjeli_racuni_broj: kpis.receivables.overdue_count,\n  dospjeli_racuni_iznos: kpis.receivables.overdue_amount,\n  odradeni_poslovi: kpis.operations.completed_current,\n  kasnjenja_broj: kpis.operations.overdue_tasks_count,\n  nove_recenzije: kpis.reviews.new_count,\n  prosjecna_ocjena: kpis.reviews.avg_rating !== null ? kpis.reviews.avg_rating : '',\n  crvene_zastavice_broj: red_flags.length,\n  crvene_zastavice_sazetak: red_flags.map((f) => f.code).join(', ') || 'NONE',\n};\n\nreturn [{\n  json: {\n    ...data,\n    delivery: {\n      owner_email: meta.owner_email,\n      enable_email: cfg.enable_email !== false,\n      enable_slack: cfg.enable_slack === true,\n      enable_whatsapp_webhook: cfg.enable_whatsapp_webhook === true,\n      slack_webhook_url: cfg.slack_webhook_url || '',\n      whatsapp_webhook_url: cfg.whatsapp_webhook_url || '',\n      subject,\n      email_html: emailHtml,\n      email_text: emailText,\n      compact_message: compactMessage,\n    },\n    archive_row: archiveRow,\n  },\n}];"
+      },
+      "id": "wf7-formatter",
+      "name": "Formatiraj HTML e-mail i Slack/WhatsApp sazetak",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-email",
+              "leftValue": "={{ $json.delivery.enable_email }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf7-if-email",
+      "name": "IF E-mail ukljucen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.delivery.owner_email }}",
+        "subject": "={{ $json.delivery.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.delivery.email_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf7-send-email",
+      "name": "Posalji tjedni e-mail (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1920,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-slack",
+              "leftValue": "={{ $json.delivery.enable_slack }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf7-if-slack",
+      "name": "IF Slack ukljucen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.delivery.slack_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.delivery.compact_message }) }}",
+        "options": {}
+      },
+      "id": "wf7-send-slack",
+      "name": "Posalji Slack sazetak",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-wa",
+              "leftValue": "={{ $json.delivery.enable_whatsapp_webhook }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf7-if-whatsapp",
+      "name": "IF WhatsApp webhook ukljucen",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.delivery.whatsapp_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.delivery.compact_message, company: $json.meta.company_name, period: $json.meta.period_label }) }}",
+        "options": {}
+      },
+      "id": "wf7-send-whatsapp",
+      "name": "Posalji WhatsApp sazetak",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Postavke').first().json.tab_arhiva }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "datum_izvjestaja": "={{ $json.archive_row.datum_izvjestaja }}",
+            "razdoblje": "={{ $json.archive_row.razdoblje }}",
+            "tvrtka": "={{ $json.archive_row.tvrtka }}",
+            "valuta": "={{ $json.archive_row.valuta }}",
+            "naplaceni_prihod": "={{ $json.archive_row.naplaceni_prihod }}",
+            "prihod_wow_pct": "={{ $json.archive_row.prihod_wow_pct }}",
+            "novi_upiti": "={{ $json.archive_row.novi_upiti }}",
+            "upiti_wow_pct": "={{ $json.archive_row.upiti_wow_pct }}",
+            "dobiveni_poslovi": "={{ $json.archive_row.dobiveni_poslovi }}",
+            "stopa_konverzije_pct": "={{ $json.archive_row.stopa_konverzije_pct }}",
+            "dospjeli_racuni_broj": "={{ $json.archive_row.dospjeli_racuni_broj }}",
+            "dospjeli_racuni_iznos": "={{ $json.archive_row.dospjeli_racuni_iznos }}",
+            "odradeni_poslovi": "={{ $json.archive_row.odradeni_poslovi }}",
+            "kasnjenja_broj": "={{ $json.archive_row.kasnjenja_broj }}",
+            "nove_recenzije": "={{ $json.archive_row.nove_recenzije }}",
+            "prosjecna_ocjena": "={{ $json.archive_row.prosjecna_ocjena }}",
+            "crvene_zastavice_broj": "={{ $json.archive_row.crvene_zastavice_broj }}",
+            "crvene_zastavice_sazetak": "={{ $json.archive_row.crvene_zastavice_sazetak }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "wf7-write-archive",
+      "name": "Upisi u Arhiva_Izvjestaja",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1520,
+        380
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "wf7-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1160,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format error alert with Europe/Zagreb timestamp\nconst errData = $input.first().json || {};\nconst nowZagreb = new Intl.DateTimeFormat('hr-HR', {\n  timeZone: 'Europe/Zagreb',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hour12: false,\n}).format(new Date()) + ' (Europe/Zagreb)';\n\nconst wfName = (errData.workflow && errData.workflow.name) || 'Tjedni izvjestaj za vlasnika';\nconst execId = (errData.execution && errData.execution.id) || 'n/a';\nconst lastNode = (errData.execution && errData.execution.lastNodeExecuted) || 'nepoznat cvor';\nconst errMsg = (errData.execution && errData.execution.error && errData.execution.error.message) || errData.message || 'Nepoznata greska';\n\nlet adminEmail = 'admin@primjer.hr';\ntry {\n  const cfg = $('Postavke').first().json;\n  if (cfg && (cfg.admin_error_email || cfg.owner_email)) {\n    adminEmail = cfg.admin_error_email || cfg.owner_email;\n  }\n} catch (e) {\n  // Error trigger can run independently without Postavke in context\n}\n\nconst subject = '[ALARM] Neuspjesan tjedni izvjestaj: ' + wfName;\nconst message = [\n  'Tjedni izvjestaj za vlasnika nije uspio u predvidjenom terminu.',\n  '',\n  'Vrijeme: ' + nowZagreb,\n  'Workflow: ' + wfName,\n  'Execution ID: ' + execId,\n  'Cvor greske: ' + lastNode,\n  'Opis greske: ' + errMsg,\n  '',\n  'Preporuceni korak: provjerite vjerodajnice za Google Sheets / Gmail i rucno pokrenite izvjestaj nakon ispravka.',\n].join('\\n');\n\nreturn [{\n  json: {\n    admin_email: adminEmail,\n    timestamp_zagreb: nowZagreb,\n    workflow_name: wfName,\n    execution_id: execId,\n    failed_node: lastNode,\n    error_message: errMsg,\n    subject,\n    message,\n  },\n}];"
+      },
+      "id": "wf7-error-format",
+      "name": "Formatiraj alarm greske",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -840,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.admin_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "wf7-error-email",
+      "name": "Posalji alarm greske (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -500,
+        700
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Svaki ponedjeljak 08:00": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rucno: Demo pokretanje": {
+      "main": [
+        [
+          {
+            "node": "Oznaci demo nacin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oznaci demo nacin": {
+      "main": [
+        [
+          {
+            "node": "Postavke",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postavke": {
+      "main": [
+        [
+          {
+            "node": "IF Demo podaci",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Demo podaci": {
+      "main": [
+        [
+          {
+            "node": "Ucitaj demo podatke",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Procitaj: Racuni",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Procitaj: Upiti_Ponude",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Procitaj: Operativa_Recenzije",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ucitaj demo podatke": {
+      "main": [
+        [
+          {
+            "node": "Izracun 6 KPI-jeva i crvenih zastavica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj: Racuni": {
+      "main": [
+        [
+          {
+            "node": "Spoji 3 izvora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procitaj: Upiti_Ponude": {
+      "main": [
+        [
+          {
+            "node": "Spoji 3 izvora",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Procitaj: Operativa_Recenzije": {
+      "main": [
+        [
+          {
+            "node": "Spoji 3 izvora",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Spoji 3 izvora": {
+      "main": [
+        [
+          {
+            "node": "Izracun 6 KPI-jeva i crvenih zastavica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Izracun 6 KPI-jeva i crvenih zastavica": {
+      "main": [
+        [
+          {
+            "node": "Formatiraj HTML e-mail i Slack/WhatsApp sazetak",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatiraj HTML e-mail i Slack/WhatsApp sazetak": {
+      "main": [
+        [
+          {
+            "node": "IF E-mail ukljucen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Slack ukljucen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF WhatsApp webhook ukljucen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upisi u Arhiva_Izvjestaja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF E-mail ukljucen": {
+      "main": [
+        [
+          {
+            "node": "Posalji tjedni e-mail (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "IF Slack ukljucen": {
+      "main": [
+        [
+          {
+            "node": "Posalji Slack sazetak",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "IF WhatsApp webhook ukljucen": {
+      "main": [
+        [
+          {
+            "node": "Posalji WhatsApp sazetak",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Formatiraj alarm greske",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatiraj alarm greske": {
+      "main": [
+        [
+          {
+            "node": "Posalji alarm greske (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    {
+      "name": "LOGOSOM"
+    },
+    {
+      "name": "KPI"
+    },
+    {
+      "name": "Upwork"
+    },
+    {
+      "name": "Klijentski predlozak"
+    }
+  ]
+}

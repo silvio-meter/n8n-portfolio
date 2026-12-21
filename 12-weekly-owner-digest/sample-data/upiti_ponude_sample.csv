@@ -1,0 +1,25 @@
+upit_id,datum_upita,klijent,kanal,status,vrijednost_ponude,datum_prvog_odgovora,datum_zatvaranja
+UP-201,2026-12-07,Mlinar Transport,Web forma,dobiveno,1200,2026-12-07,2026-12-10
+UP-202,2026-12-07,Caffe Bar Centar,Telefon,izgubljeno,550,2026-12-07,2026-12-09
+UP-203,2026-12-08,Stomatologija Nova,Preporuka,dobiveno,1650,2026-12-08,2026-12-11
+UP-204,2026-12-08,Optika Vid,Web forma,ponuda_poslana,790,2026-12-08,
+UP-205,2026-12-09,Obrt Kolar,E-mail,izgubljeno,480,2026-12-09,2026-12-12
+UP-206,2026-12-10,Restoran Dunav,Telefon,dobiveno,980,2026-12-10,2026-12-13
+UP-207,2026-12-10,Apartmani Kopački,Web forma,ponuda_poslana,620,2026-12-11,
+UP-208,2026-12-11,Servis Bjelovar,E-mail,izgubljeno,850,2026-12-11,2026-12-13
+UP-209,2026-12-12,Pekara Klas,Preporuka,ponuda_poslana,700,2026-12-12,
+UP-210,2026-12-13,Knjigovodstvo Roko,Web forma,izgubljeno,900,2026-12-13,2026-12-13
+UP-211,2026-12-14,Slavonija Solar d.o.o.,Preporuka,dobiveno,2100,2026-12-14,2026-12-16
+UP-212,2026-12-14,Dental Studio M,Web forma,dobiveno,1450,2026-12-14,2026-12-17
+UP-213,2026-12-15,Vukovar Logistika,E-mail,ponuda_poslana,1850,2026-12-15,
+UP-214,2026-12-15,Apartmani Valpovo,Web forma,dobiveno,890,2026-12-15,2026-12-18
+UP-215,2026-12-16,Zlatarna Kruna,Telefon,ponuda_poslana,920,2026-12-16,
+UP-216,2026-12-16,Auto Kuca Istok,Preporuka,dobiveno,1750,2026-12-16,2026-12-19
+UP-217,2026-12-17,Gradnja Plus d.o.o.,Web forma,novi,0,,
+UP-218,2026-12-17,Fitnes Zona,Instagram,ponuda_poslana,680,2026-12-17,
+UP-219,2026-12-18,Cvjecarnica Iris,Web forma,novi,0,,
+UP-220,2026-12-18,Poliklinika Kvarner,Preporuka,dobiveno,1950,2026-12-18,2026-12-20
+UP-221,2026-12-18,Termo Instalacije,Telefon,ponuda_poslana,1120,2026-12-18,
+UP-222,2026-12-19,Studio Dizajn OS,E-mail,ponuda_poslana,840,2026-12-19,
+UP-223,2026-12-19,Pekarnica Zito,Web forma,izgubljeno,520,2026-12-19,2026-12-20
+UP-224,2026-12-20,Kafic Promenada,Telefon,novi,0,,

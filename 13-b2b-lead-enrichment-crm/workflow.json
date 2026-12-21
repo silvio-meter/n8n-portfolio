@@ -1,0 +1,1627 @@
+{
+  "name": "08 B2B Lead Enrichment, ICP Scoring & CRM Sync (HubSpot / Pipedrive)",
+  "nodes": [
+    {
+      "id": "note-stage-1",
+      "name": "Stage 1: Intake, Config & Domain Hygiene",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -300
+      ],
+      "parameters": {
+        "width": 920,
+        "height": 180,
+        "color": 4,
+        "content": "## STAGE 1: INTAKE, CONFIG & DOMAIN HYGIENE\n- Dual entry: Webhook (`POST /b2b-lead-intake`, immediate `202 Accepted`) + 1-click Manual Demo Trigger.\n- Central `Config` node controls CRM (`hubspot` / `pipedrive`), enrichment (`apollo` / `clearbit` / `mock_demo`), and ICP thresholds.\n- Normalizes Typeform, Tally, Calendly, Webflow, WordPress, and flat JSON.\n- Rejects invalid and disposable emails before burning enrichment credits."
+      }
+    },
+    {
+      "id": "note-stage-2",
+      "name": "Stage 2: Enrichment & Graceful Fallback",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        980,
+        -300
+      ],
+      "parameters": {
+        "width": 780,
+        "height": 180,
+        "color": 5,
+        "content": "## STAGE 2: ENRICHMENT & GRACEFUL FALLBACK\n- Calls Apollo People/Org Match (or Clearbit) ONLY for verified corporate domains.\n- Skips API call for personal/free emails (`gmail.com`, `outlook.com`, etc.) to save credits.\n- Built-in `retryOnFail` (3 tries) + `continueRegularOutput`: timeouts or 429 errors fall back cleanly to form fields (`partial_fallback`) and never kill a lead."
+      }
+    },
+    {
+      "id": "note-stage-3",
+      "name": "Stage 3: Deterministic ICP Scoring & Opener",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        -300
+      ],
+      "parameters": {
+        "width": 740,
+        "height": 180,
+        "color": 3,
+        "content": "## STAGE 3: DETERMINISTIC ICP SCORING & OPENER\n- Transparent 0 to 100 score: Corporate domain (+15), Target industry (+25), Headcount sweet spot (+20), Decision-maker seniority (+20), High-intent signals (+20).\n- Tiers: `HOT` (>=75), `WARM` (45 to 74), `NURTURE` (<45) with itemized breakdown.\n- Generates a crisp 3-sentence outreach opener (optional LLM polish toggle in Config)."
+      }
+    },
+    {
+      "id": "note-stage-4",
+      "name": "Stage 4: Dual-CRM Deduplicated Upsert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2620,
+        -300
+      ],
+      "parameters": {
+        "width": 1360,
+        "height": 180,
+        "color": 6,
+        "content": "## STAGE 4: DUAL-CRM DEDUPLICATED UPSERT (HUBSPOT / PIPEDRIVE)\n- Routes cleanly via `Config.crm_provider`.\n- HubSpot: Search by email -> Existing: Update contact + Log resubmission note | New: Create contact + Create deal (`HOT`/`WARM` only).\n- Pipedrive: Search person by email -> Existing: Update person | New: Create org + Create person + Create deal (`HOT`/`WARM` only).\n- Prevents duplicate contacts and noisy deals for `NURTURE` leads."
+      }
+    },
+    {
+      "id": "note-stage-5",
+      "name": "Stage 5: Hot-Lead Slack Alert, Audit & Errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4040,
+        -300
+      ],
+      "parameters": {
+        "width": 900,
+        "height": 180,
+        "color": 7,
+        "content": "## STAGE 5: HOT-LEAD SLACK ALERT, AUDIT LOG & ERROR HANDLER\n- Instant Slack Block Kit alert for `HOT` leads with score breakdown, CRM link, and copy-paste 3-sentence opener so sales replies in <5 minutes.\n- Logs every lead (`HOT`, `WARM`, `NURTURE`, `SKIPPED`) to Google Sheets `Lead_Audit_Log` for UTM attribution.\n- Dedicated `Error Trigger` posts structured alerts with `Europe/Zagreb` + UTC timestamps."
+      }
+    },
+    {
+      "id": "node-webhook-intake",
+      "name": "Webhook: B2B Lead Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        40,
+        80
+      ],
+      "webhookId": "b2b-lead-intake",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "b2b-lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-respond-202",
+      "name": "Respond: 202 Accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"accepted\", \"message\": \"Lead queued for enrichment, ICP scoring, and CRM sync\", \"received_at\": $now.toISO() } }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "node-manual-demo",
+      "name": "Manual Demo Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        40,
+        340
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "node-load-demo",
+      "name": "Load Demo Payloads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        340
+      ],
+      "parameters": {
+        "jsCode": "// Built-in sample payload for 1-click live client demos\nreturn [{\n  json: {\n    source: \"typeform\",\n    email: \"elena.vance@northstarcloud.io\",\n    first_name: \"Elena\",\n    last_name: \"Vance\",\n    company: \"Northstar Cloud\",\n    website: \"https://northstarcloud.io\",\n    job_title: \"VP of Operations\",\n    industry: \"B2B SaaS\",\n    headcount: 120,\n    country: \"US\",\n    message: \"We have a 120-person B2B SaaS team migrating off Clay and HubSpot workflows in Q1. Looking for a demo and pricing quote to automate inbound enrichment for 400 leads per month.\",\n    utm_source: \"linkedin\",\n    utm_campaign: \"revops_clay_replacement\"\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        180
+      ],
+      "parameters": {
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "crm_provider",
+              "value": "hubspot",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "enrichment_provider",
+              "value": "apollo",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "target_industries",
+              "value": "saas,software,b2b,fintech,logistics,manufacturing,agency,consulting,ecommerce",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "min_headcount",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "cfg-5",
+              "name": "max_headcount",
+              "value": 500,
+              "type": "number"
+            },
+            {
+              "id": "cfg-6",
+              "name": "target_seniority_keywords",
+              "value": "vp,vice president,head,director,founder,co-founder,ceo,cto,coo,cmo,cro,chief,owner,partner",
+              "type": "string"
+            },
+            {
+              "id": "cfg-7",
+              "name": "target_countries",
+              "value": "US,CA,UK,GB,DE,NL,AT,CH,IE,AU,HR,EU",
+              "type": "string"
+            },
+            {
+              "id": "cfg-8",
+              "name": "hot_score_threshold",
+              "value": 75,
+              "type": "number"
+            },
+            {
+              "id": "cfg-9",
+              "name": "warm_score_threshold",
+              "value": 45,
+              "type": "number"
+            },
+            {
+              "id": "cfg-10",
+              "name": "enable_slack_hot_alert",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-11",
+              "name": "enable_llm_opener",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-12",
+              "name": "owner_slack_channel",
+              "value": "#sales-hot-leads",
+              "type": "string"
+            },
+            {
+              "id": "cfg-13",
+              "name": "audit_sheet_id",
+              "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg-14",
+              "name": "audit_sheet_tab",
+              "value": "Lead_Audit_Log",
+              "type": "string"
+            },
+            {
+              "id": "cfg-15",
+              "name": "hubspot_portal_id",
+              "value": "REPLACE_WITH_HUBSPOT_PORTAL_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg-16",
+              "name": "pipedrive_company_domain",
+              "value": "REPLACE_WITH_PIPEDRIVE_SUBDOMAIN",
+              "type": "string"
+            },
+            {
+              "id": "cfg-17",
+              "name": "sender_name",
+              "value": "Silvio",
+              "type": "string"
+            },
+            {
+              "id": "cfg-18",
+              "name": "sender_company",
+              "value": "LOGOSOM Automation",
+              "type": "string"
+            },
+            {
+              "id": "cfg-19",
+              "name": "booking_url",
+              "value": "https://cal.com/your-team/15min-discovery",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-normalize",
+      "name": "Normalize & Classify Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Normalize field variants across Typeform, Tally, Calendly, Webflow, WordPress, and generic JSON\nconst rawInput = $input.first()?.json || {};\nconst body = rawInput.body && typeof rawInput.body === \"object\" ? rawInput.body : rawInput;\n\nconst FREE_DOMAINS = new Set([\n  \"gmail.com\", \"googlemail.com\", \"yahoo.com\", \"yahoo.co.uk\", \"outlook.com\",\n  \"hotmail.com\", \"live.com\", \"icloud.com\", \"me.com\", \"aol.com\",\n  \"protonmail.com\", \"proton.me\", \"gmx.com\", \"gmx.de\", \"mail.com\", \"ymail.com\"\n]);\n\nconst DISPOSABLE_DOMAINS = new Set([\n  \"mailinator.com\", \"guerrillamail.com\", \"tempmail.com\", \"temp-mail.org\",\n  \"10minutemail.com\", \"yopmail.com\", \"trashmail.com\", \"sharklasers.com\",\n  \"throwaway.email\", \"fakeinbox.com\", \"getnada.com\", \"dispostable.com\",\n  \"maildrop.cc\", \"mintemail.com\", \"example.com\"\n]);\n\nfunction pickStr(...vals) {\n  for (const v of vals) {\n    if (typeof v === \"string\" && v.trim().length > 0) return v.trim();\n  }\n  return \"\";\n}\n\nfunction flattenFields(obj) {\n  const flat = {};\n  // Tally format: data.fields = [{ label, value }]\n  if (obj.data && Array.isArray(obj.data.fields)) {\n    for (const f of obj.data.fields) {\n      const k = String(f.label || f.key || \"\").toLowerCase().trim();\n      const v = Array.isArray(f.value) ? f.value.join(\", \") : String(f.value ?? \"\").trim();\n      if (k && v) flat[k] = v;\n    }\n  }\n  // Typeform format: form_response.answers = [{ field: { ref, title }, text/email/choice }]\n  if (obj.form_response && Array.isArray(obj.form_response.answers)) {\n    for (const a of obj.form_response.answers) {\n      const k = String(a.field?.ref || a.field?.title || a.type || \"\").toLowerCase().trim();\n      const v = pickStr(a.email, a.text, a.url, a.choice?.label, a.number != null ? String(a.number) : \"\");\n      if (k && v) flat[k] = v;\n    }\n  }\n  // Calendly format: payload.questions_and_answers\n  if (obj.payload && Array.isArray(obj.payload.questions_and_answers)) {\n    for (const qa of obj.payload.questions_and_answers) {\n      const k = String(qa.question || \"\").toLowerCase().trim();\n      const v = String(qa.answer || \"\").trim();\n      if (k && v) flat[k] = v;\n    }\n  }\n  return flat;\n}\n\nconst flat = flattenFields(body);\nconst nested = body.payload && typeof body.payload === \"object\" ? body.payload : (body.data && !Array.isArray(body.data.fields) ? body.data : {});\n\nconst rawEmail = pickStr(\n  body.email, nested.email, nested.invitee?.email,\n  flat[\"work email\"], flat[\"email\"], flat[\"business email\"], flat[\"e-mail\"]\n).toLowerCase();\n\nconst rawFirst = pickStr(body.first_name, body.firstName, nested.first_name, nested.firstName, flat[\"first name\"]);\nconst rawLast = pickStr(body.last_name, body.lastName, nested.last_name, nested.lastName, flat[\"last name\"]);\nconst rawFull = pickStr(\n  body.full_name, body.fullName, body.name,\n  nested.full_name, nested.name, nested.invitee?.name,\n  flat[\"full name\"], flat[\"name\"],\n  [rawFirst, rawLast].filter(Boolean).join(\" \")\n);\n\nlet firstName = rawFirst;\nlet lastName = rawLast;\nif (!firstName && rawFull) {\n  const parts = rawFull.split(/\\s+/);\n  firstName = parts[0] || \"\";\n  lastName = parts.slice(1).join(\" \");\n}\n\nconst company = pickStr(\n  body.company, body.company_name, body.organization,\n  nested.company, nested.company_name,\n  flat[\"company\"], flat[\"company name\"], flat[\"organization\"]\n);\n\nconst website = pickStr(\n  body.website, body.company_website, nested.website, flat[\"website\"], flat[\"company website\"]\n);\n\nconst jobTitle = pickStr(\n  body.job_title, body.title, body.role,\n  nested.job_title, nested.title, nested.role,\n  flat[\"job title\"], flat[\"title\"], flat[\"role\"]\n);\n\nconst industry = pickStr(body.industry, nested.industry, flat[\"industry\"]);\nconst country = pickStr(body.country, nested.country, flat[\"country\"]);\nconst rawHeadcount = body.headcount ?? body.company_size ?? nested.headcount ?? nested.company_size ?? flat[\"headcount\"] ?? flat[\"company size\"] ?? null;\nconst headcount = rawHeadcount !== null && rawHeadcount !== \"\" && !Number.isNaN(Number(rawHeadcount)) ? Number(rawHeadcount) : null;\n\nconst message = pickStr(\n  body.message, body.notes, body.comments, body.project_details,\n  nested.message, nested.notes,\n  flat[\"message\"], flat[\"notes\"], flat[\"what would you like to discuss?\"], flat[\"project details\"]\n);\n\nconst utmSource = pickStr(body.utm_source, nested.utm_source, nested.tracking?.utm_source, flat[\"utm_source\"], \"direct\");\nconst utmCampaign = pickStr(body.utm_campaign, nested.utm_campaign, nested.tracking?.utm_campaign, flat[\"utm_campaign\"], \"none\");\nconst sourceChannel = pickStr(body.source, body.source_channel, body.form_source, \"webhook\");\nconst honeypot = pickStr(body.honeypot, body._gotcha, body.bot_field);\n\n// Email syntax check\nconst emailRegex = /^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$/i;\nconst emailSyntaxValid = emailRegex.test(rawEmail);\nconst emailDomain = emailSyntaxValid ? rawEmail.split(\"@\")[1].toLowerCase() : \"\";\n\nlet websiteDomain = \"\";\nif (website) {\n  try {\n    const urlStr = /^https?:\\/\\//i.test(website) ? website : \"https://\" + website;\n    websiteDomain = new URL(urlStr).hostname.replace(/^www\\./i, \"\").toLowerCase();\n  } catch (_) {\n    websiteDomain = \"\";\n  }\n}\n\nlet isValid = true;\nlet skipReason = \"\";\nlet domainType = \"corporate\";\n\nif (honeypot) {\n  isValid = false;\n  skipReason = \"honeypot_triggered\";\n  domainType = \"spam\";\n} else if (!emailSyntaxValid) {\n  isValid = false;\n  skipReason = \"invalid_email_syntax\";\n  domainType = \"invalid\";\n} else if (DISPOSABLE_DOMAINS.has(emailDomain)) {\n  isValid = false;\n  skipReason = \"disposable_domain\";\n  domainType = \"disposable\";\n} else if (FREE_DOMAINS.has(emailDomain)) {\n  domainType = \"free\";\n}\n\nconst isCorporateDomain = isValid && domainType === \"corporate\";\nconst corporateDomain = isCorporateDomain ? emailDomain : (websiteDomain && !FREE_DOMAINS.has(websiteDomain) && !DISPOSABLE_DOMAINS.has(websiteDomain) ? websiteDomain : \"\");\nconst dedupKey = emailSyntaxValid ? rawEmail : (\"invalid:\" + Date.now());\n\nreturn [{\n  json: {\n    received_at_utc: new Date().toISOString(),\n    is_valid: isValid,\n    skip_reason: skipReason,\n    dedup_key: dedupKey,\n    source_channel: sourceChannel,\n    utm_source: utmSource,\n    utm_campaign: utmCampaign,\n    email: rawEmail,\n    first_name: firstName,\n    last_name: lastName,\n    full_name: rawFull || [firstName, lastName].filter(Boolean).join(\" \") || \"Unknown Lead\",\n    company_name: company,\n    website: website || (corporateDomain ? \"https://\" + corporateDomain : \"\"),\n    domain: emailDomain,\n    corporate_domain: corporateDomain,\n    domain_type: domainType,\n    is_corporate_domain: isCorporateDomain,\n    should_enrich: isCorporateDomain,\n    job_title: jobTitle,\n    industry: industry,\n    headcount: headcount,\n    country: country,\n    message: message\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-valid-lead",
+      "name": "Valid Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-format-skipped",
+      "name": "Format Skipped Audit Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        440
+      ],
+      "parameters": {
+        "jsCode": "// Build clean audit log row for rejected disposable/invalid leads\nconst lead = $('Normalize & Classify Lead').first().json;\nconst cfg = $('Config').first().json;\n\nreturn [{\n  json: {\n    processed_at_utc: new Date().toISOString(),\n    dedup_key: lead.dedup_key,\n    source_channel: lead.source_channel,\n    utm_source: lead.utm_source,\n    utm_campaign: lead.utm_campaign,\n    email: lead.email,\n    full_name: lead.full_name,\n    job_title: lead.job_title || \"\",\n    company_name: lead.company_name || \"\",\n    domain: lead.domain || \"\",\n    domain_type: lead.domain_type,\n    industry: lead.industry || \"\",\n    headcount: lead.headcount ?? \"\",\n    country: lead.country || \"\",\n    enrichment_status: \"skipped_invalid\",\n    icp_score: 0,\n    icp_tier: \"SKIPPED\",\n    score_summary: \"Rejected at gate: \" + lead.skip_reason,\n    crm_provider: cfg.crm_provider || \"hubspot\",\n    crm_action: \"skipped\",\n    crm_record_id: \"\",\n    crm_record_url: \"\",\n    deal_created: false,\n    slack_alert_sent: false,\n    skip_reason: lead.skip_reason\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-should-enrich",
+      "name": "Should Call Enrichment API?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-corp",
+              "leftValue": "={{ $json.is_corporate_domain }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-not-mock",
+              "leftValue": "={{ $('Config').first().json.enrichment_provider }}",
+              "rightValue": "mock_demo",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-enrich-api",
+      "name": "Enrich Lead (Apollo / Clearbit)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APOLLO_CREDENTIAL_ID",
+          "name": "Apollo API Key (x-api-key header)"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apollo.io/api/v1/people/match",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"email\": $json.email, \"first_name\": $json.first_name, \"last_name\": $json.last_name, \"organization_name\": $json.company_name, \"domain\": $json.corporate_domain, \"reveal_personal_emails\": false } }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "node-skip-enrich",
+      "name": "Skip Enrichment (Free or Mock)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "node-merge-enrichment",
+      "name": "Merge Enrichment & Fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Merge enrichment API response (Apollo / Clearbit / mock_demo) with graceful fallback to form fields\nconst lead = $('Normalize & Classify Lead').first().json;\nconst cfg = $('Config').first().json;\nconst incoming = $input.first()?.json || {};\nconst provider = String(cfg.enrichment_provider || \"apollo\").toLowerCase();\n\nlet enrichmentStatus = \"partial_fallback\";\nlet enrichmentError = \"\";\nlet enrichedTitle = lead.job_title || \"\";\nlet enrichedCompany = lead.company_name || \"\";\nlet enrichedIndustry = lead.industry || \"\";\nlet enrichedHeadcount = lead.headcount;\nlet enrichedCountry = lead.country || \"\";\nlet enrichedWebsite = lead.website || \"\";\nlet linkedinUrl = \"\";\n\nif (!lead.is_corporate_domain) {\n  enrichmentStatus = \"skipped_free_email\";\n} else if (provider === \"mock_demo\") {\n  enrichmentStatus = \"enriched_mock_demo\";\n  enrichedCompany = enrichedCompany || lead.corporate_domain.split(\".\")[0].toUpperCase();\n  enrichedIndustry = enrichedIndustry || \"B2B SaaS\";\n  enrichedHeadcount = enrichedHeadcount ?? 90;\n  enrichedCountry = enrichedCountry || \"US\";\n  enrichedTitle = enrichedTitle || \"VP of Operations\";\n  linkedinUrl = \"https://linkedin.com/in/\" + lead.full_name.toLowerCase().replace(/[^a-z0-9]+/g, \"\");\n} else {\n  const hasApiError = Boolean(\n    incoming.error ||\n    (typeof incoming.statusCode === \"number\" && incoming.statusCode >= 400) ||\n    (typeof incoming.status === \"number\" && incoming.status >= 400)\n  );\n\n  if (hasApiError) {\n    enrichmentStatus = \"partial_fallback\";\n    enrichmentError = String(incoming.error?.message || incoming.message || \"Enrichment API error\");\n  } else if (incoming.person || incoming.organization) {\n    const p = incoming.person || {};\n    const org = p.organization || incoming.organization || {};\n    const gotData = Boolean(p.title || org.name || org.industry || org.estimated_num_employees);\n\n    enrichedTitle = p.title || enrichedTitle;\n    enrichedCompany = org.name || enrichedCompany;\n    enrichedIndustry = org.industry || enrichedIndustry;\n    enrichedHeadcount = typeof org.estimated_num_employees === \"number\" ? org.estimated_num_employees : enrichedHeadcount;\n    enrichedCountry = org.country || p.country || enrichedCountry;\n    enrichedWebsite = org.website_url || enrichedWebsite;\n    linkedinUrl = p.linkedin_url || \"\";\n\n    enrichmentStatus = gotData ? (\"enriched_\" + provider) : \"partial_fallback\";\n  } else if (incoming.company && typeof incoming.company === \"object\") {\n    // Clearbit combined response shape\n    const c = incoming.company;\n    const p = incoming.person || {};\n    enrichedTitle = p.employment?.title || enrichedTitle;\n    enrichedCompany = c.name || enrichedCompany;\n    enrichedIndustry = c.category?.industry || c.category?.sector || enrichedIndustry;\n    enrichedHeadcount = typeof c.metrics?.employees === \"number\" ? c.metrics.employees : enrichedHeadcount;\n    enrichedCountry = c.geo?.countryCode || enrichedCountry;\n    enrichedWebsite = c.domain ? (\"https://\" + c.domain) : enrichedWebsite;\n    linkedinUrl = p.linkedin?.handle ? (\"https://linkedin.com/\" + p.linkedin.handle) : \"\";\n    enrichmentStatus = \"enriched_clearbit\";\n  } else {\n    enrichmentStatus = \"partial_fallback\";\n    enrichmentError = \"No matching profile returned by enrichment provider\";\n  }\n}\n\nreturn [{\n  json: {\n    ...lead,\n    job_title: enrichedTitle,\n    company_name: enrichedCompany || \"Unknown Company\",\n    industry: enrichedIndustry || \"Unknown\",\n    headcount: enrichedHeadcount,\n    country: enrichedCountry || \"Unknown\",\n    website: enrichedWebsite,\n    linkedin_url: linkedinUrl,\n    enrichment_status: enrichmentStatus,\n    enrichment_error: enrichmentError\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-score-icp",
+      "name": "Score ICP & Draft Opener",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Deterministic 0-100 ICP Scoring Engine + 3-sentence Personalized Outreach Opener\nconst lead = $input.first().json;\nconst cfg = $('Config').first().json;\n\nconst targetIndustries = String(cfg.target_industries || \"saas,software,b2b,fintech,logistics,manufacturing,agency,consulting,ecommerce\")\n  .toLowerCase().split(\",\").map((s) => s.trim()).filter(Boolean);\nconst minHeadcount = Number(cfg.min_headcount ?? 15);\nconst maxHeadcount = Number(cfg.max_headcount ?? 500);\nconst seniorityKeywords = String(cfg.target_seniority_keywords || \"vp,vice president,head,director,founder,co-founder,ceo,cto,coo,cmo,cro,chief,owner,partner\")\n  .toLowerCase().split(\",\").map((s) => s.trim()).filter(Boolean);\nconst hotThreshold = Number(cfg.hot_score_threshold ?? 75);\nconst warmThreshold = Number(cfg.warm_score_threshold ?? 45);\n\nconst breakdown = [];\nlet totalScore = 0;\n\n// 1. Corporate email domain (+15 pts)\nconst corpMatch = Boolean(lead.is_corporate_domain);\nconst corpPts = corpMatch ? 15 : 0;\ntotalScore += corpPts;\nbreakdown.push({\n  criterion: \"Corporate email domain\",\n  points: corpPts,\n  max_points: 15,\n  matched: corpMatch,\n  reason: corpMatch ? (\"Verified corporate domain: \" + lead.domain) : (\"Non-corporate domain: \" + lead.domain_type)\n});\n\n// 2. Target industry match (+25 pts)\nconst industryLower = String(lead.industry || \"\").toLowerCase();\nconst matchedIndustry = targetIndustries.find((kw) => industryLower.includes(kw));\nconst industryPts = matchedIndustry ? 25 : 0;\ntotalScore += industryPts;\nbreakdown.push({\n  criterion: \"Target industry fit\",\n  points: industryPts,\n  max_points: 25,\n  matched: Boolean(matchedIndustry),\n  reason: matchedIndustry ? (\"Matched target industry keyword: \" + matchedIndustry + \" (\" + lead.industry + \")\") : (\"Industry outside ICP list: \" + (lead.industry || \"Unknown\"))\n});\n\n// 3. Company headcount in ICP sweet spot (+20 pts)\nconst hc = typeof lead.headcount === \"number\" ? lead.headcount : null;\nconst hcMatch = hc !== null && hc >= minHeadcount && hc <= maxHeadcount;\nconst hcPts = hcMatch ? 20 : 0;\ntotalScore += hcPts;\nbreakdown.push({\n  criterion: \"Company headcount (\" + minHeadcount + \" to \" + maxHeadcount + \")\",\n  points: hcPts,\n  max_points: 20,\n  matched: hcMatch,\n  reason: hcMatch ? (\"Headcount \" + hc + \" is inside ICP range\") : (\"Headcount \" + (hc === null ? \"unknown\" : hc) + \" outside ICP range\")\n});\n\n// 4. Decision-maker title / seniority (+20 pts)\nconst titleLower = String(lead.job_title || \"\").toLowerCase();\nconst matchedSeniority = seniorityKeywords.find((kw) => {\n  const escaped = kw.replace(/[.*+?^$()|[\\]\\\\]/g, \"\\\\$&\");\n  return new RegExp(\"(^|[^a-z])\" + escaped + \"([^a-z]|$)\", \"i\").test(titleLower);\n});\nconst titlePts = matchedSeniority ? 20 : 0;\ntotalScore += titlePts;\nbreakdown.push({\n  criterion: \"Decision-maker seniority\",\n  points: titlePts,\n  max_points: 20,\n  matched: Boolean(matchedSeniority),\n  reason: matchedSeniority ? (\"Decision-maker role matched: \" + lead.job_title) : (\"Non-executive or unknown title: \" + (lead.job_title || \"Unknown\"))\n});\n\n// 5. High-intent buying signals in message (+20 pts)\nconst intentKeywords = [\n  \"budget\", \"timeline\", \"demo\", \"migration\", \"migrating\", \"team size\",\n  \"pricing\", \"quote\", \"q1\", \"q2\", \"q3\", \"q4\", \"asap\", \"urgent\",\n  \"replace\", \"clay\", \"hubspot\", \"pipedrive\", \"automate\", \"onboarding\", \"seats\"\n];\nconst msgLower = String(lead.message || \"\").toLowerCase();\nconst matchedSignals = intentKeywords.filter((kw) => {\n  const escaped = kw.replace(/[.*+?^$()|[\\]\\\\]/g, \"\\\\$&\");\n  return new RegExp(\"(^|[^a-z0-9])\" + escaped + \"([^a-z0-9]|$)\", \"i\").test(msgLower);\n});\nconst intentMatch = matchedSignals.length >= 2;\nconst intentPts = intentMatch ? 20 : (matchedSignals.length === 1 ? 10 : 0);\ntotalScore += intentPts;\nbreakdown.push({\n  criterion: \"High-intent buying signals\",\n  points: intentPts,\n  max_points: 20,\n  matched: intentPts > 0,\n  reason: matchedSignals.length > 0 ? (\"Detected signals: \" + matchedSignals.slice(0, 5).join(\", \")) : \"No explicit buying signals in message\"\n});\n\n// Tier classification\nlet icpTier = \"NURTURE\";\nif (totalScore >= hotThreshold) {\n  icpTier = \"HOT\";\n} else if (totalScore >= warmThreshold) {\n  icpTier = \"WARM\";\n}\n\nconst scoreSummary = breakdown\n  .filter((b) => b.points > 0)\n  .map((b) => b.criterion + \" (+\" + b.points + \")\")\n  .join(\"; \") || \"No ICP criteria matched\";\n\n// Crisp 3-sentence personalized outreach opener (zero buzzwords, zero em/en dashes)\nconst firstName = lead.first_name || \"there\";\nconst companyRef = lead.company_name && lead.company_name !== \"Unknown Company\" ? lead.company_name : \"your team\";\nconst roleContext = lead.job_title ? (\" as \" + lead.job_title) : \"\";\nconst bookingUrl = cfg.booking_url || \"https://cal.com/your-team/15min-discovery\";\nconst senderName = cfg.sender_name || \"Silvio\";\n\nlet intentLine = \"Saw your note about automating inbound lead operations and CRM sync.\";\nif (matchedSignals.includes(\"clay\") || matchedSignals.includes(\"migration\") || matchedSignals.includes(\"migrating\")) {\n  intentLine = \"Saw your note about migrating off Clay and automating inbound enrichment for \" + companyRef + \".\";\n} else if (matchedSignals.includes(\"pricing\") || matchedSignals.includes(\"quote\") || matchedSignals.includes(\"budget\")) {\n  intentLine = \"Saw your request for pricing and a rollout timeline for \" + companyRef + \".\";\n} else if (matchedSignals.includes(\"pipedrive\")) {\n  intentLine = \"Saw your note about automating inbound lead routing into Pipedrive for \" + companyRef + \".\";\n} else if (matchedSignals.includes(\"hubspot\")) {\n  intentLine = \"Saw your note about automating inbound lead enrichment and HubSpot sync for \" + companyRef + \".\";\n}\n\nconst hcContext = hc ? (\" for a \" + hc + \"-person team\") : \"\";\nconst sentence1 = \"Hi \" + firstName + \", \" + intentLine.charAt(0).toLowerCase() + intentLine.slice(1);\nconst sentence2 = \"Given your role\" + roleContext + hcContext + \", we can set up deterministic enrichment, ICP scoring, and deduplicated CRM sync in under a week with no per-seat SaaS fees.\";\nconst sentence3 = \"If you want to walk through a live 15-minute demo tailored to \" + companyRef + \", grab a slot here: \" + bookingUrl + \" (or reply with two times that work). Best, \" + senderName;\n\nconst outreachOpener = [sentence1, sentence2, sentence3].join(\" \");\nconst dealName = companyRef + \" - B2B Lead Automation (\" + icpTier + \" / \" + totalScore + \")\";\nconst dealAmount = icpTier === \"HOT\" ? 1800 : 1200;\n\nreturn [{\n  json: {\n    ...lead,\n    icp_score: totalScore,\n    icp_tier: icpTier,\n    score_breakdown: breakdown,\n    score_summary: scoreSummary,\n    matched_signals: matchedSignals,\n    outreach_opener: outreachOpener,\n    deal_name: dealName,\n    deal_amount: dealAmount,\n    should_create_deal: icpTier === \"HOT\" || icpTier === \"WARM\",\n    llm_opener_requested: Boolean(cfg.enable_llm_opener) && icpTier === \"HOT\"\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-llm-toggle",
+      "name": "Optional LLM Opener Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2140,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-llm",
+              "leftValue": "={{ $json.llm_opener_requested }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-llm-opener",
+      "name": "Optional LLM Opener Polish",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2380,
+        40
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_LLM_CREDENTIAL_ID",
+          "name": "OpenAI / xAI Bearer Auth"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"model\": \"gpt-4o-mini\", \"temperature\": 0.3, \"messages\": [ { \"role\": \"system\", \"content\": \"Rewrite the outreach opener into 3 crisp, direct B2B sentences. No buzzwords, no em dashes.\" }, { \"role\": \"user\", \"content\": $json.outreach_opener } ] } }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "node-switch-crm",
+      "name": "Switch CRM: HubSpot vs Pipedrive",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2620,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-hubspot",
+              "leftValue": "={{ $('Config').first().json.crm_provider }}",
+              "rightValue": "hubspot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-hs-search",
+      "name": "HubSpot: Search Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HUBSPOT_CREDENTIAL_ID",
+          "name": "HubSpot Private App Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"filterGroups\": [{ \"filters\": [{ \"propertyName\": \"email\", \"operator\": \"EQ\", \"value\": $('Score ICP & Draft Opener').first().json.email }] }], \"properties\": [\"email\", \"firstname\", \"lastname\", \"jobtitle\", \"company\"] } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-hs-exists",
+      "name": "HubSpot: Contact Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-hs-found",
+              "leftValue": "={{ Number($json.total || ($json.results ? $json.results.length : 0)) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-hs-update",
+      "name": "HubSpot: Update Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3320,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HUBSPOT_CREDENTIAL_ID",
+          "name": "HubSpot Private App Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.hubapi.com/crm/v3/objects/contacts/' + $json.results[0].id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"properties\": { \"jobtitle\": $('Score ICP & Draft Opener').first().json.job_title, \"company\": $('Score ICP & Draft Opener').first().json.company_name, \"hs_lead_status\": $('Score ICP & Draft Opener').first().json.icp_tier } } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-hs-note",
+      "name": "HubSpot: Log Resubmission Note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3560,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HUBSPOT_CREDENTIAL_ID",
+          "name": "HubSpot Private App Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"properties\": { \"hs_timestamp\": $now.toISO(), \"hs_note_body\": 'Repeat inbound submission (' + $('Score ICP & Draft Opener').first().json.icp_tier + ' ' + $('Score ICP & Draft Opener').first().json.icp_score + '/100): ' + $('Score ICP & Draft Opener').first().json.message }, \"associations\": [{ \"to\": { \"id\": $json.id }, \"types\": [{ \"associationCategory\": \"HUBSPOT_DEFINED\", \"associationTypeId\": 202 }] }] } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-hs-create",
+      "name": "HubSpot: Create Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3320,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HUBSPOT_CREDENTIAL_ID",
+          "name": "HubSpot Private App Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"properties\": { \"email\": $('Score ICP & Draft Opener').first().json.email, \"firstname\": $('Score ICP & Draft Opener').first().json.first_name, \"lastname\": $('Score ICP & Draft Opener').first().json.last_name, \"company\": $('Score ICP & Draft Opener').first().json.company_name, \"jobtitle\": $('Score ICP & Draft Opener').first().json.job_title, \"website\": $('Score ICP & Draft Opener').first().json.website, \"hs_lead_status\": $('Score ICP & Draft Opener').first().json.icp_tier } } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-hs-deal-check",
+      "name": "HubSpot: Create Deal? (HOT/WARM)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3560,
+        160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-hs-deal",
+              "leftValue": "={{ $('Score ICP & Draft Opener').first().json.should_create_deal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-hs-create-deal",
+      "name": "HubSpot: Create Deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3800,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HUBSPOT_CREDENTIAL_ID",
+          "name": "HubSpot Private App Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/deals",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"properties\": { \"dealname\": $('Score ICP & Draft Opener').first().json.deal_name, \"amount\": String($('Score ICP & Draft Opener').first().json.deal_amount), \"pipeline\": \"default\", \"dealstage\": \"appointmentscheduled\" }, \"associations\": [{ \"to\": { \"id\": $json.id }, \"types\": [{ \"associationCategory\": \"HUBSPOT_DEFINED\", \"associationTypeId\": 3 }] }] } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-pd-search",
+      "name": "Pipedrive: Search Person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_PIPEDRIVE_CREDENTIAL_ID",
+          "name": "Pipedrive API Token (api_token query)"
+        }
+      },
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://' + $('Config').first().json.pipedrive_company_domain + '.pipedrive.com/api/v1/persons/search' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "term",
+              "value": "={{ $('Score ICP & Draft Opener').first().json.email }}"
+            },
+            {
+              "name": "fields",
+              "value": "email"
+            },
+            {
+              "name": "exact_match",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-pd-exists",
+      "name": "Pipedrive: Person Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-pd-found",
+              "leftValue": "={{ ($json.data && Array.isArray($json.data.items)) ? $json.data.items.length : 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-pd-update",
+      "name": "Pipedrive: Update Person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3320,
+        320
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_PIPEDRIVE_CREDENTIAL_ID",
+          "name": "Pipedrive API Token (api_token query)"
+        }
+      },
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ 'https://' + $('Config').first().json.pipedrive_company_domain + '.pipedrive.com/api/v1/persons/' + $json.data.items[0].item.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"name\": $('Score ICP & Draft Opener').first().json.full_name, \"email\": [{ \"value\": $('Score ICP & Draft Opener').first().json.email, \"primary\": true }] } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-pd-create-org",
+      "name": "Pipedrive: Create Organization",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3320,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_PIPEDRIVE_CREDENTIAL_ID",
+          "name": "Pipedrive API Token (api_token query)"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://' + $('Config').first().json.pipedrive_company_domain + '.pipedrive.com/api/v1/organizations' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"name\": $('Score ICP & Draft Opener').first().json.company_name } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-pd-create-person",
+      "name": "Pipedrive: Create Person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3560,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_PIPEDRIVE_CREDENTIAL_ID",
+          "name": "Pipedrive API Token (api_token query)"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://' + $('Config').first().json.pipedrive_company_domain + '.pipedrive.com/api/v1/persons' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"name\": $('Score ICP & Draft Opener').first().json.full_name, \"email\": [{ \"value\": $('Score ICP & Draft Opener').first().json.email, \"primary\": true }], \"org_id\": $json.data.id } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-pd-deal-check",
+      "name": "Pipedrive: Create Deal? (HOT/WARM)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3800,
+        480
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-pd-deal",
+              "leftValue": "={{ $('Score ICP & Draft Opener').first().json.should_create_deal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-pd-create-deal",
+      "name": "Pipedrive: Create Deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3800,
+        640
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_PIPEDRIVE_CREDENTIAL_ID",
+          "name": "Pipedrive API Token (api_token query)"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://' + $('Config').first().json.pipedrive_company_domain + '.pipedrive.com/api/v1/deals' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"title\": $('Score ICP & Draft Opener').first().json.deal_name, \"value\": $('Score ICP & Draft Opener').first().json.deal_amount, \"currency\": \"USD\", \"person_id\": $json.data.id, \"org_id\": $json.data.org_id } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-build-crm-result",
+      "name": "Build CRM Sync Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4060,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// Normalize CRM sync outcome, construct direct CRM URL, Slack Hot Alert payload, and Audit Log row\nconst scored = $('Score ICP & Draft Opener').first().json;\nconst cfg = $('Config').first().json;\nconst crmResponse = $input.first()?.json || {};\nconst crmProvider = String(cfg.crm_provider || \"hubspot\").toLowerCase();\n\n// Check if optional LLM opener returned a clean replacement\nlet finalOpener = scored.outreach_opener;\nif (crmResponse._llm_opener && typeof crmResponse._llm_opener === \"string\" && crmResponse._llm_opener.trim().length > 20) {\n  finalOpener = crmResponse._llm_opener.trim();\n}\n\nlet crmAction = \"synced\";\nlet crmRecordId = \"\";\nlet crmRecordUrl = \"\";\nlet dealCreated = false;\n\nif (crmProvider === \"hubspot\") {\n  const portalId = cfg.hubspot_portal_id || \"YOUR_PORTAL_ID\";\n  if (crmResponse._simulated_action) {\n    crmAction = crmResponse._simulated_action;\n    crmRecordId = String(crmResponse._simulated_id || \"\");\n    dealCreated = Boolean(crmResponse._simulated_deal_created);\n  } else {\n    // Determine from HubSpot response shape\n    const isDeal = Boolean(crmResponse.properties?.dealname || crmResponse._is_deal);\n    const isNote = Boolean(crmResponse.properties?.hs_note_body || crmResponse._is_note);\n    if (isNote) {\n      crmAction = \"updated_existing_contact_and_logged_note\";\n      crmRecordId = String(crmResponse.contact_id || crmResponse.id || \"\");\n      dealCreated = false;\n    } else if (isDeal) {\n      crmAction = \"created_contact_and_deal\";\n      crmRecordId = String(crmResponse.id || \"\");\n      dealCreated = true;\n    } else {\n      crmAction = \"created_contact_only\";\n      crmRecordId = String(crmResponse.id || \"\");\n      dealCreated = false;\n    }\n  }\n  crmRecordUrl = crmRecordId\n    ? (\"https://app.hubspot.com/contacts/\" + portalId + \"/record/0-1/\" + crmRecordId)\n    : (\"https://app.hubspot.com/contacts/\" + portalId);\n} else {\n  const pdDomain = cfg.pipedrive_company_domain || \"your-company\";\n  if (crmResponse._simulated_action) {\n    crmAction = crmResponse._simulated_action;\n    crmRecordId = String(crmResponse._simulated_id || \"\");\n    dealCreated = Boolean(crmResponse._simulated_deal_created);\n  } else {\n    const dataObj = crmResponse.data || crmResponse;\n    crmRecordId = String(dataObj.id || \"\");\n    if (dataObj.title && dataObj.value !== undefined) {\n      crmAction = \"created_org_person_and_deal\";\n      dealCreated = true;\n    } else if (crmResponse._updated_existing) {\n      crmAction = \"updated_existing_person\";\n      dealCreated = false;\n    } else {\n      crmAction = \"created_org_and_person_only\";\n      dealCreated = false;\n    }\n  }\n  crmRecordUrl = crmRecordId\n    ? (\"https://\" + pdDomain + \".pipedrive.com/person/\" + crmRecordId)\n    : (\"https://\" + pdDomain + \".pipedrive.com/persons\");\n}\n\nconst willSendSlack = scored.icp_tier === \"HOT\" && Boolean(cfg.enable_slack_hot_alert);\n\nconst breakdownLines = (scored.score_breakdown || [])\n  .map((b) => (b.matched ? \"[+]\" : \"[-]\") + \" \" + b.criterion + \": \" + b.points + \"/\" + b.max_points + \" (\" + b.reason + \")\")\n  .join(\"\\n\");\n\nconst slackMarkdown = [\n  \"*HOT B2B LEAD (\" + scored.icp_score + \"/100)* | \" + scored.full_name + \" (\" + (scored.job_title || \"Role unknown\") + \")\",\n  \"*Company:* \" + scored.company_name + \" | *Industry:* \" + scored.industry + \" | *Headcount:* \" + (scored.headcount ?? \"Unknown\"),\n  \"*Email:* \" + scored.email + \" | *Source:* \" + scored.source_channel + \" (UTM: \" + scored.utm_source + \" / \" + scored.utm_campaign + \")\",\n  \"*CRM (\" + crmProvider.toUpperCase() + \"):* \" + crmAction + \" | \" + crmRecordUrl,\n  \"*Score Breakdown:*\\n\" + breakdownLines,\n  \"*Copy-Paste 3-Sentence Opener:*\\n>\" + finalOpener\n].join(\"\\n\");\n\nconst slackBlocks = [\n  {\n    type: \"header\",\n    text: {\n      type: \"plain_text\",\n      text: \"HOT Lead (\" + scored.icp_score + \"/100): \" + scored.full_name + \" @ \" + scored.company_name\n    }\n  },\n  {\n    type: \"section\",\n    fields: [\n      { type: \"mrkdwn\", text: \"*Role:*\\n\" + (scored.job_title || \"Unknown\") },\n      { type: \"mrkdwn\", text: \"*Company Size:*\\n\" + (scored.headcount ?? \"Unknown\") + \" (\" + scored.industry + \")\" },\n      { type: \"mrkdwn\", text: \"*CRM Action:*\\n\" + crmProvider.toUpperCase() + \": \" + crmAction },\n      { type: \"mrkdwn\", text: \"*CRM Link:*\\n<\" + crmRecordUrl + \"|Open Record>\" }\n    ]\n  },\n  {\n    type: \"section\",\n    text: {\n      type: \"mrkdwn\",\n      text: \"*ICP Score Breakdown:*\\n\" + breakdownLines\n    }\n  },\n  {\n    type: \"section\",\n    text: {\n      type: \"mrkdwn\",\n      text: \"*Copy-Paste 3-Sentence Opener (Reply in <5 min):*\\n\" + finalOpener\n    }\n  }\n];\n\nreturn [{\n  json: {\n    processed_at_utc: new Date().toISOString(),\n    dedup_key: scored.dedup_key,\n    source_channel: scored.source_channel,\n    utm_source: scored.utm_source,\n    utm_campaign: scored.utm_campaign,\n    email: scored.email,\n    full_name: scored.full_name,\n    job_title: scored.job_title || \"\",\n    company_name: scored.company_name || \"\",\n    domain: scored.domain || \"\",\n    domain_type: scored.domain_type,\n    industry: scored.industry || \"\",\n    headcount: scored.headcount ?? \"\",\n    country: scored.country || \"\",\n    enrichment_status: scored.enrichment_status,\n    icp_score: scored.icp_score,\n    icp_tier: scored.icp_tier,\n    score_summary: scored.score_summary,\n    crm_provider: crmProvider,\n    crm_action: crmAction,\n    crm_record_id: crmRecordId,\n    crm_record_url: crmRecordUrl,\n    deal_created: dealCreated,\n    slack_alert_sent: willSendSlack,\n    skip_reason: \"\",\n    outreach_opener: finalOpener,\n    slack_channel: cfg.owner_slack_channel || \"#sales-hot-leads\",\n    slack_text: slackMarkdown,\n    slack_blocks: slackBlocks\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-slack-check",
+      "name": "Send Slack Hot Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4300,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-slack-hot",
+              "leftValue": "={{ $json.slack_alert_sent }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-slack-post",
+      "name": "Slack: Post Hot Lead Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4540,
+        180
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_SLACK_BOT_CREDENTIAL_ID",
+          "name": "Slack Bot Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"channel\": $json.slack_channel, \"text\": $json.slack_text, \"blocks\": $json.slack_blocks } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "node-audit-log",
+      "name": "Log to Lead_Audit_Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4300,
+        420
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      },
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.audit_sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Config').first().json.audit_sheet_tab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        4060,
+        580
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "node-format-error",
+      "name": "Format Error Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4300,
+        580
+      ],
+      "parameters": {
+        "jsCode": "// Structured Error Trigger formatter with Europe/Zagreb + UTC timestamps\nconst errPayload = $input.first()?.json || {};\nconst now = new Date();\nconst utcIso = now.toISOString();\nconst zagrebTime = new Intl.DateTimeFormat(\"en-GB\", {\n  timeZone: \"Europe/Zagreb\",\n  year: \"numeric\",\n  month: \"2-digit\",\n  day: \"2-digit\",\n  hour: \"2-digit\",\n  minute: \"2-digit\",\n  second: \"2-digit\",\n  hour12: false\n}).format(now) + \" Europe/Zagreb\";\n\nconst workflowName = errPayload.workflow?.name || \"08 B2B Lead Enrichment, ICP Scoring & CRM Sync\";\nconst executionId = String(errPayload.execution?.id || \"unknown\");\nconst failedNode = errPayload.execution?.lastNodeExecuted || errPayload.node?.name || \"unknown\";\nconst errorMessage = errPayload.execution?.error?.message || errPayload.error?.message || \"Unknown workflow error\";\n\nconst alertText = [\n  \"[ALERT] n8n Workflow Error: \" + workflowName,\n  \"Time: \" + zagrebTime + \" (\" + utcIso + \")\",\n  \"Execution ID: \" + executionId,\n  \"Failed Node: \" + failedNode,\n  \"Error: \" + errorMessage,\n  \"Action: Review execution log in n8n and replay webhook payload if needed.\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: failedNode,\n    error_message: errorMessage,\n    timestamp_zagreb: zagrebTime,\n    timestamp_utc: utcIso,\n    slack_text: alertText\n  }\n}];"
+      }
+    },
+    {
+      "id": "node-slack-error",
+      "name": "Slack: Post Error Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4540,
+        580
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_SLACK_BOT_CREDENTIAL_ID",
+          "name": "Slack Bot Bearer Token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"channel\": \"#ops-alerts\", \"text\": $json.slack_text } }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook: B2B Lead Intake": {
+      "main": [
+        [
+          {
+            "node": "Respond: 202 Accepted",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Demo Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load Demo Payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Demo Payloads": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Classify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Classify Lead": {
+      "main": [
+        [
+          {
+            "node": "Valid Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Lead?": {
+      "main": [
+        [
+          {
+            "node": "Should Call Enrichment API?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Skipped Audit Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Skipped Audit Row": {
+      "main": [
+        [
+          {
+            "node": "Log to Lead_Audit_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Call Enrichment API?": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead (Apollo / Clearbit)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Enrichment (Free or Mock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Lead (Apollo / Clearbit)": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment & Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Enrichment (Free or Mock)": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment & Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Enrichment & Fallback": {
+      "main": [
+        [
+          {
+            "node": "Score ICP & Draft Opener",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score ICP & Draft Opener": {
+      "main": [
+        [
+          {
+            "node": "Optional LLM Opener Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Optional LLM Opener Enabled?": {
+      "main": [
+        [
+          {
+            "node": "Optional LLM Opener Polish",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch CRM: HubSpot vs Pipedrive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Optional LLM Opener Polish": {
+      "main": [
+        [
+          {
+            "node": "Switch CRM: HubSpot vs Pipedrive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch CRM: HubSpot vs Pipedrive": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Search Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pipedrive: Search Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Search Contact": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Contact Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Contact Exists?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Update Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot: Create Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Update Contact": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Log Resubmission Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Log Resubmission Note": {
+      "main": [
+        [
+          {
+            "node": "Build CRM Sync Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Create Contact": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Create Deal? (HOT/WARM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Create Deal? (HOT/WARM)": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Create Deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build CRM Sync Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Create Deal": {
+      "main": [
+        [
+          {
+            "node": "Build CRM Sync Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Search Person": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive: Person Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Person Exists?": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive: Update Person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pipedrive: Create Organization",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Update Person": {
+      "main": [
+        [
+          {
+            "node": "Build CRM Sync Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Create Organization": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive: Create Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Create Person": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive: Create Deal? (HOT/WARM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Create Deal? (HOT/WARM)": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive: Create Deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build CRM Sync Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive: Create Deal": {
+      "main": [
+        [
+          {
+            "node": "Build CRM Sync Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build CRM Sync Result": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Hot Alert?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Lead_Audit_Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack Hot Alert?": {
+      "main": [
+        [
+          {
+            "node": "Slack: Post Hot Lead Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Slack: Post Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Zagreb",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "RevOps"
+    },
+    {
+      "name": "B2B Lead Enrichment"
+    },
+    {
+      "name": "HubSpot"
+    },
+    {
+      "name": "Pipedrive"
+    }
+  ]
+}

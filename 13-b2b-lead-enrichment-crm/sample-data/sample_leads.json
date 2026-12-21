@@ -1,0 +1,299 @@
+[
+  {
+    "scenario_id": "01_enterprise_hot_hubspot",
+    "description": "Enterprise HOT lead (VP of Operations at 120-person SaaS company, corporate domain, high-intent message -> HubSpot path + Slack alert)",
+    "config_overrides": {
+      "crm_provider": "hubspot",
+      "enrichment_provider": "apollo",
+      "enable_slack_hot_alert": true
+    },
+    "webhook_payload": {
+      "source": "typeform",
+      "email": "elena.vance@northstarcloud.io",
+      "first_name": "Elena",
+      "last_name": "Vance",
+      "company": "Northstar Cloud",
+      "website": "https://northstarcloud.io",
+      "job_title": "VP of Operations",
+      "message": "We have a 120-person B2B SaaS team migrating off Clay and HubSpot workflows in Q1. Looking for a demo and pricing quote to automate inbound enrichment for 400 leads per month.",
+      "utm_source": "linkedin",
+      "utm_campaign": "revops_clay_replacement"
+    },
+    "mock_enrichment_response": {
+      "person": {
+        "first_name": "Elena",
+        "last_name": "Vance",
+        "title": "VP of Operations",
+        "linkedin_url": "https://linkedin.com/in/elenavance",
+        "country": "United States",
+        "organization": {
+          "name": "Northstar Cloud Inc.",
+          "industry": "B2B SaaS",
+          "estimated_num_employees": 120,
+          "website_url": "https://northstarcloud.io",
+          "country": "US"
+        }
+      }
+    },
+    "mock_crm_search_response": {
+      "total": 0,
+      "results": []
+    },
+    "mock_crm_create_contact_response": {
+      "id": "hs-contact-9001"
+    },
+    "mock_crm_create_deal_response": {
+      "id": "hs-deal-7001"
+    }
+  },
+  {
+    "scenario_id": "02_midmarket_warm_pipedrive",
+    "description": "Mid-market WARM lead (Marketing Manager at 35-person agency -> Pipedrive path, creates org + person + deal, no Slack hot alert)",
+    "config_overrides": {
+      "crm_provider": "pipedrive",
+      "enrichment_provider": "apollo",
+      "enable_slack_hot_alert": true
+    },
+    "webhook_payload": {
+      "source": "tally",
+      "data": {
+        "fields": [
+          {
+            "label": "Work Email",
+            "value": "markus.weber@alpinegrowth.de"
+          },
+          {
+            "label": "Full Name",
+            "value": "Markus Weber"
+          },
+          {
+            "label": "Company",
+            "value": "Alpine Growth Agency"
+          },
+          {
+            "label": "Role",
+            "value": "Marketing Manager"
+          },
+          {
+            "label": "Notes",
+            "value": "Interested in automating our inbound lead routing into Pipedrive later this year."
+          },
+          {
+            "label": "utm_source",
+            "value": "google"
+          },
+          {
+            "label": "utm_campaign",
+            "value": "pipedrive_automation"
+          }
+        ]
+      }
+    },
+    "mock_enrichment_response": {
+      "person": {
+        "first_name": "Markus",
+        "last_name": "Weber",
+        "title": "Marketing Manager",
+        "linkedin_url": "https://linkedin.com/in/markusweber-de",
+        "country": "Germany",
+        "organization": {
+          "name": "Alpine Growth Agency GmbH",
+          "industry": "Digital Marketing Agency",
+          "estimated_num_employees": 35,
+          "website_url": "https://alpinegrowth.de",
+          "country": "DE"
+        }
+      }
+    },
+    "mock_crm_search_response": {
+      "success": true,
+      "data": {
+        "items": []
+      }
+    },
+    "mock_crm_create_org_response": {
+      "success": true,
+      "data": {
+        "id": 410
+      }
+    },
+    "mock_crm_create_person_response": {
+      "success": true,
+      "data": {
+        "id": 520
+      }
+    },
+    "mock_crm_create_deal_response": {
+      "success": true,
+      "data": {
+        "id": 630
+      }
+    }
+  },
+  {
+    "scenario_id": "03_personal_gmail_nurture",
+    "description": "Personal Gmail NURTURE lead (skips enrichment API cleanly, scores low, creates contact only with no deal and no Slack alert)",
+    "config_overrides": {
+      "crm_provider": "hubspot",
+      "enrichment_provider": "apollo",
+      "enable_slack_hot_alert": true
+    },
+    "webhook_payload": {
+      "source": "webflow",
+      "payload": {
+        "email": "alex.student99@gmail.com",
+        "name": "Alex Rivera",
+        "company": "Freelance",
+        "message": "Just browsing your automation templates for a university project."
+      },
+      "utm_source": "organic",
+      "utm_campaign": "blog"
+    },
+    "mock_enrichment_response": null,
+    "mock_crm_search_response": {
+      "total": 0,
+      "results": []
+    },
+    "mock_crm_create_contact_response": {
+      "id": "hs-contact-9003"
+    }
+  },
+  {
+    "scenario_id": "04_existing_contact_dedup_hubspot",
+    "description": "Existing CRM contact resubmitting form (tests deduplicated update path -> updates existing HubSpot contact and logs note, zero duplicate contacts or deals)",
+    "config_overrides": {
+      "crm_provider": "hubspot",
+      "enrichment_provider": "apollo",
+      "enable_slack_hot_alert": true
+    },
+    "webhook_payload": {
+      "source": "calendly",
+      "payload": {
+        "email": "elena.vance@northstarcloud.io",
+        "name": "Elena Vance",
+        "questions_and_answers": [
+          {
+            "question": "Company",
+            "answer": "Northstar Cloud"
+          },
+          {
+            "question": "Role",
+            "answer": "VP of Operations"
+          },
+          {
+            "question": "What would you like to discuss?",
+            "answer": "Following up to finalize budget and timeline for our Q1 HubSpot migration demo."
+          }
+        ],
+        "tracking": {
+          "utm_source": "email_followup",
+          "utm_campaign": "q1_revops"
+        }
+      }
+    },
+    "mock_enrichment_response": {
+      "person": {
+        "first_name": "Elena",
+        "last_name": "Vance",
+        "title": "VP of Operations",
+        "linkedin_url": "https://linkedin.com/in/elenavance",
+        "country": "United States",
+        "organization": {
+          "name": "Northstar Cloud Inc.",
+          "industry": "B2B SaaS",
+          "estimated_num_employees": 120,
+          "website_url": "https://northstarcloud.io",
+          "country": "US"
+        }
+      }
+    },
+    "mock_crm_search_response": {
+      "total": 1,
+      "results": [
+        {
+          "id": "hs-contact-9001",
+          "properties": {
+            "email": "elena.vance@northstarcloud.io",
+            "firstname": "Elena",
+            "lastname": "Vance"
+          }
+        }
+      ]
+    },
+    "mock_crm_update_contact_response": {
+      "id": "hs-contact-9001"
+    }
+  },
+  {
+    "scenario_id": "05_enrichment_api_429_fallback",
+    "description": "Enrichment API timeout / 429 rate-limit fallback (proves lead still gets scored from form-supplied data and synced to CRM cleanly)",
+    "config_overrides": {
+      "crm_provider": "pipedrive",
+      "enrichment_provider": "apollo",
+      "enable_slack_hot_alert": true
+    },
+    "webhook_payload": {
+      "source": "wordpress",
+      "email": "david.chen@swiftfreight.co",
+      "first_name": "David",
+      "last_name": "Chen",
+      "company": "SwiftFreight Logistics",
+      "website": "https://swiftfreight.co",
+      "job_title": "Head of Revenue Operations",
+      "industry": "Logistics",
+      "headcount": 85,
+      "country": "US",
+      "message": "Need urgent pricing and timeline to replace our manual lead sheet for our 85-person logistics sales team.",
+      "utm_source": "upwork",
+      "utm_campaign": "inbound_revops"
+    },
+    "mock_enrichment_response": {
+      "error": {
+        "status": 429,
+        "message": "Rate limit exceeded on Apollo People Match API"
+      }
+    },
+    "mock_crm_search_response": {
+      "success": true,
+      "data": {
+        "items": []
+      }
+    },
+    "mock_crm_create_org_response": {
+      "success": true,
+      "data": {
+        "id": 415
+      }
+    },
+    "mock_crm_create_person_response": {
+      "success": true,
+      "data": {
+        "id": 525
+      }
+    },
+    "mock_crm_create_deal_response": {
+      "success": true,
+      "data": {
+        "id": 635
+      }
+    }
+  },
+  {
+    "scenario_id": "06_disposable_spam_rejected",
+    "description": "Disposable / spam email (test@mailinator.com -> cleanly rejected before burning enrichment credits, logged to audit log as skipped)",
+    "config_overrides": {
+      "crm_provider": "hubspot",
+      "enrichment_provider": "apollo",
+      "enable_slack_hot_alert": true
+    },
+    "webhook_payload": {
+      "source": "generic",
+      "email": "test@mailinator.com",
+      "full_name": "Test Bot",
+      "company": "Spam Corp",
+      "message": "Buy cheap backlinks today!"
+    },
+    "mock_enrichment_response": null,
+    "mock_crm_search_response": null
+  }
+]

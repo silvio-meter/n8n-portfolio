@@ -1,0 +1,1 @@
+processed_at_utc,dedup_key,source_channel,utm_source,utm_campaign,email,full_name,job_title,company_name,domain,domain_type,industry,headcount,country,enrichment_status,icp_score,icp_tier,score_summary,crm_provider,crm_action,crm_record_id,crm_record_url,deal_created,slack_alert_sent,skip_reason
