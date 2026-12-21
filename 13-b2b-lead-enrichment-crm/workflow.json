@@ -59,7 +59,7 @@
         -300
       ],
       "parameters": {
-        "width": 1360,
+        "width": 1600,
         "height": 180,
         "color": 6,
         "content": "## STAGE 4: DUAL-CRM DEDUPLICATED UPSERT (HUBSPOT / PIPEDRIVE)\n- Routes cleanly via `Config.crm_provider`.\n- HubSpot: Search by email -> Existing: Update contact + Log resubmission note | New: Create contact + Create deal (`HOT`/`WARM` only).\n- Pipedrive: Search person by email -> Existing: Update person | New: Create org + Create person + Create deal (`HOT`/`WARM` only).\n- Prevents duplicate contacts and noisy deals for `NURTURE` leads."
@@ -71,11 +71,11 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4040,
+        4280,
         -300
       ],
       "parameters": {
-        "width": 900,
+        "width": 760,
         "height": 180,
         "color": 7,
         "content": "## STAGE 5: HOT-LEAD SLACK ALERT, AUDIT LOG & ERROR HANDLER\n- Instant Slack Block Kit alert for `HOT` leads with score breakdown, CRM link, and copy-paste 3-sentence opener so sales replies in <5 minutes.\n- Logs every lead (`HOT`, `WARM`, `NURTURE`, `SKIPPED`) to Google Sheets `Lead_Audit_Log` for UTM attribution.\n- Dedicated `Error Trigger` posts structured alerts with `Europe/Zagreb` + UTC timestamps."
@@ -974,8 +974,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3800,
-        640
+        4040,
+        480
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -1005,7 +1005,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4060,
+        4300,
         260
       ],
       "parameters": {
@@ -1018,7 +1018,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4300,
+        4540,
         260
       ],
       "parameters": {
@@ -1050,7 +1050,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4540,
+        4780,
         180
       ],
       "retryOnFail": true,
@@ -1082,7 +1082,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        4300,
+        4540,
         420
       ],
       "retryOnFail": true,
@@ -1119,8 +1119,8 @@
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        4060,
-        580
+        40,
+        720
       ],
       "parameters": {}
     },
@@ -1130,8 +1130,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4300,
-        580
+        280,
+        720
       ],
       "parameters": {
         "jsCode": "// Structured Error Trigger formatter with Europe/Zagreb + UTC timestamps\nconst errPayload = $input.first()?.json || {};\nconst now = new Date();\nconst utcIso = now.toISOString();\nconst zagrebTime = new Intl.DateTimeFormat(\"en-GB\", {\n  timeZone: \"Europe/Zagreb\",\n  year: \"numeric\",\n  month: \"2-digit\",\n  day: \"2-digit\",\n  hour: \"2-digit\",\n  minute: \"2-digit\",\n  second: \"2-digit\",\n  hour12: false\n}).format(now) + \" Europe/Zagreb\";\n\nconst workflowName = errPayload.workflow?.name || \"08 B2B Lead Enrichment, ICP Scoring & CRM Sync\";\nconst executionId = String(errPayload.execution?.id || \"unknown\");\nconst failedNode = errPayload.execution?.lastNodeExecuted || errPayload.node?.name || \"unknown\";\nconst errorMessage = errPayload.execution?.error?.message || errPayload.error?.message || \"Unknown workflow error\";\n\nconst alertText = [\n  \"[ALERT] n8n Workflow Error: \" + workflowName,\n  \"Time: \" + zagrebTime + \" (\" + utcIso + \")\",\n  \"Execution ID: \" + executionId,\n  \"Failed Node: \" + failedNode,\n  \"Error: \" + errorMessage,\n  \"Action: Review execution log in n8n and replay webhook payload if needed.\"\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: failedNode,\n    error_message: errorMessage,\n    timestamp_zagreb: zagrebTime,\n    timestamp_utc: utcIso,\n    slack_text: alertText\n  }\n}];"
@@ -1143,8 +1143,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4540,
-        580
+        520,
+        720
       ],
       "retryOnFail": true,
       "maxTries": 3,
