@@ -61,6 +61,15 @@ The shared error handler lives in [01-logosom-lead-intake/error-workflow.json](0
 ### [10. Google reviews & direct owner feedback](10-google-reviews-shield/)
 ![10. Google reviews & direct owner feedback](docs/screenshots/10-google-reviews-shield.png)
 
+### [11. Real estate inquiry router](11-real-estate-inquiry-router/)
+![11. Real estate inquiry router](docs/screenshots/11-real-estate-inquiry-router.png)
+
+### [12. Weekly owner KPI digest](12-weekly-owner-digest/)
+![12. Weekly owner KPI digest](docs/screenshots/12-weekly-owner-digest.png)
+
+### [13. B2B lead enrichment, ICP scoring and HubSpot/Pipedrive sync](13-b2b-lead-enrichment-crm/)
+![13. B2B lead enrichment, ICP scoring and HubSpot/Pipedrive sync](docs/screenshots/13-b2b-lead-enrichment-crm.png)
+
 ## Engineering standards
 
 - **Deterministic validation**: inputs are checked in code before anything is written or sent.

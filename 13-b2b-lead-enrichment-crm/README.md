@@ -1,5 +1,7 @@
 # B2B Lead Enrichment, ICP Scoring & CRM Sync (HubSpot / Pipedrive)
 
+![Workflow diagram](../docs/screenshots/13-b2b-lead-enrichment-crm.png)
+
 Production-ready n8n RevOps automation pipeline that captures inbound B2B leads from any form (Typeform, Tally, Calendly, Webflow, WordPress, or generic webhook), enriches corporate contacts via Apollo or Clearbit with graceful fallback, scores every lead with a transparent 0 to 100 ICP rubric, deduplicates and upserts into **HubSpot or Pipedrive**, sends instant Slack hot-lead alerts with a ready-to-send 3-sentence opener, and logs full UTM attribution to Google Sheets.
 
 Built as a self-hosted, client-owned alternative to expensive per-seat enrichment and routing tools.

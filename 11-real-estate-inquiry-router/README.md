@@ -1,5 +1,7 @@
 # Upiti za nekretnine: brzi odgovor, 3 slične ponude i termin razgledavanja
 
+![Workflow diagram](../docs/screenshots/11-real-estate-inquiry-router.png)
+
 Klijentski n8n workflow paket za hrvatske agencije za nekretnine (LOGOSOM). Automatski preuzima upite kupaca s portala **Njuškalo**, **Index Oglasi** i **web forme agencije**, u roku od nekoliko sekundi šalje personalizirani odgovor s **3 najsličnije aktivne nekretnine** i linkom za odabir termina razgledavanja (**Cal.com**), upisuje upit u Google tablicu i odmah javlja odgovornom agentu.
 
 ## Što workflow rješava

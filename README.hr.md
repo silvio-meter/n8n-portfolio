@@ -61,6 +61,15 @@ Zajednički workflow za greške nalazi se u [01-logosom-lead-intake/error-workfl
 ### [10. Google recenzije i izravna poruka vlasniku](10-google-reviews-shield/)
 ![10. Google recenzije i izravna poruka vlasniku](docs/screenshots/10-google-reviews-shield.png)
 
+### [11. Upiti za nekretnine](11-real-estate-inquiry-router/)
+![11. Upiti za nekretnine](docs/screenshots/11-real-estate-inquiry-router.png)
+
+### [12. Tjedni izvještaj za vlasnika](12-weekly-owner-digest/)
+![12. Tjedni izvještaj za vlasnika](docs/screenshots/12-weekly-owner-digest.png)
+
+### [13. B2B obogaćivanje leadova, ICP ocjena i HubSpot/Pipedrive sync](13-b2b-lead-enrichment-crm/)
+![13. B2B obogaćivanje leadova, ICP ocjena i HubSpot/Pipedrive sync](docs/screenshots/13-b2b-lead-enrichment-crm.png)
+
 ## Inženjerski standardi
 
 - **Deterministička validacija**: ulazni podaci provjeravaju se u kodu prije bilo kakvog upisa ili slanja.

@@ -1,5 +1,7 @@
 # Tjedni izvještaj za vlasnika (Weekly Executive KPI Digest)
 
+![Workflow diagram](../docs/screenshots/12-weekly-owner-digest.png)
+
 Automatski ponedjeljni sažetak poslovanja koji vlasniku male ili srednje tvrtke svakog ponedjeljka u 08:00 (Europe/Zagreb) isporučuje 6 ključnih brojki na e-mail (čitanje za 45 sekundi na mobitelu) te po želji kratki 15-sekundni sažetak u Slack ili WhatsApp.
 
 ## Što rješava
